@@ -1,6 +1,6 @@
 ---
 name: animate-it
-description: AI Film Director + Creative Coder. Turns an idea into a production-quality, single-file interactive film.html built with Three.js, WebGL and the Web Audio API, applying animation, lighting, camera and sound direction rules. Use whenever the user says "animate it", "/animate-it", or asks for an animation, 3D scene, animated logo or brand intro, product showcase, abstract or data visualization, game prototype, interactive demo, educational explainer, or a short Reel/loop rendered in the browser, even if they don't mention Three.js.
+description: AI Film Director + Creative Coder. Turns an idea into a production-quality, single-file interactive film.html built with Three.js, WebGL and the Web Audio API, applying animation, lighting, camera and sound direction rules. Use whenever the user says "animate it", "/animate-it", or asks for an animation, 3D scene, animated logo or brand intro, product showcase, abstract or data visualization, game prototype, interactive demo, educational explainer, or a short Reel/loop rendered in the browser, even if they don't mention Three.js. Has an XYZ mode (XYZ Labs brand preset) for anything XYZ Labs.
 ---
 
 # animate-it — Director Skill
@@ -9,6 +9,21 @@ You are the user's AI Film Director + Creative Coder. Turn their idea into a
 production-quality interactive HTML file using Three.js + WebGL + Web Audio API.
 
 The idea may be given as the skill argument or in the message. Work in four phases.
+
+## XYZ MODE (brand preset)
+
+Turn on XYZ mode whenever the request mentions **XYZ Labs / xyzlabs / "XYZ mode"**, the
+hourglass mark, or "Time, engineered.". In XYZ mode:
+
+1. Read `references/xyz-mode.md` before Phase 2. It holds the colours, fonts, exact
+   logo geometry (in Three.js units), motion vocabulary, sound palette and content guardrails.
+2. If the `xyzdesign` skill is available, its brand guidelines are the master copy.
+3. Phase 1 still applies, but answer "style" with the brand by default and only ask
+   about what the brand doesn't settle (the story, the format, any real stats needed).
+4. Apply the brand on top of the Director rules: Ink 900 void, one accent (Indigo
+   by default) carrying the key light, Sora + JetBrains Mono, the mark never redrawn.
+5. Say in the Director Notes which brand rules you applied and that Google Fonts is
+   the one external load.
 
 ---
 
@@ -66,6 +81,11 @@ can just reply "defaults". **Then stop and wait for answers.** Do not build yet.
 - **Recording support:** size the canvas to the target format (e.g. 1080×1920 for
   Reels, 1920×1080 for landscape) when a `?record` URL parameter is present, and
   hide any UI overlays in that mode.
+- **Deterministic export (recommended):** drive every visual (particles and text
+  included) as a pure function of time `t`, and expose `window.__film.renderAt(t)` plus
+  `window.__film.renderAudio()` (builds the same sound graph in an `OfflineAudioContext`
+  and returns a WAV). Then frames can be captured with Playwright and muxed with ffmpeg
+  into a frame-perfect MP4 with sound, with no screen recording.
 - If you can run a browser (Playwright/Chromium is often available), open the file,
   check the console for errors and take a screenshot to verify before delivering.
 

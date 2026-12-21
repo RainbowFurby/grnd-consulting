@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XYZ Labs · Hourglass Sting</title>
+<!-- XYZ mode: the one external load besides Three.js is Google Fonts (Sora + JetBrains Mono) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&family=Sora:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0B0B0F; --paper: #FAFAFB; --g400: #9A9AA3; --g300: #C3C3CA; --accent: #545FEC;
+    --sora: Sora, "Century Gothic", system-ui, sans-serif;
+    --mono: "JetBrains Mono", Consolas, ui-monospace, monospace;
+  }
+  html, body { margin: 0; height: 100%; background: var(--ink); overflow: hidden; }
+  #stage { position: absolute; left: 50%; top: 50%; overflow: hidden; background: var(--ink);
+           transform-origin: 50% 50%; }
+  #stage canvas { display: block; width: 100%; height: 100%; }
+  #vignette { position: absolute; inset: 0; pointer-events: none;
+              background: radial-gradient(ellipse at 50% 42%, transparent 50%, rgba(0,0,0,.6) 100%); }
+  #type { position: absolute; left: 0; top: 0; width: 100%; text-align: center; pointer-events: none;
+          --u: 4px; }
+  #wordmark { display: inline-flex; align-items: baseline; gap: calc(var(--u) * 5); opacity: 0;
+              will-change: transform, opacity; }
+  #xyz { font-family: var(--sora); font-weight: 700; font-size: calc(var(--u) * 27);
+         letter-spacing: -0.03em; color: var(--paper); line-height: 1; }
+  #xyz b { color: var(--accent); font-weight: 700; }
+  #labs { font-family: var(--mono); font-weight: 500; font-size: calc(var(--u) * 8.5);
+          text-transform: uppercase; color: var(--g400); line-height: 1; letter-spacing: .42em;
+          margin-right: -.42em; }
+  #tag { margin-top: calc(var(--u) * 9); font-family: var(--sora); font-weight: 600;
+         font-size: calc(var(--u) * 12); letter-spacing: -0.02em; color: var(--g300);
+         white-space: pre; line-height: 1.1; }
+  #caret { display: inline-block; width: .07em; height: .95em; margin-left: .08em;
+           background: var(--g400); vertical-align: -0.12em; opacity: 0; }
+  #ghost { visibility: hidden; }
+  #overlay { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center;
+             justify-content: center; gap: 22px; background: var(--ink); color: var(--g400);
+             font-family: var(--mono); font-size: 12px; letter-spacing: .24em; text-transform: uppercase;
+             cursor: pointer; z-index: 10; transition: opacity .5s; }
+  #overlay svg { width: 44px; }
+  #overlay button { font: 600 15px var(--sora); letter-spacing: -0.01em; text-transform: none;
+                    color: var(--ink); background: var(--paper); border: 0; border-radius: 14px;
+                    padding: 14px 26px; cursor: pointer; }
+  #hint { position: fixed; bottom: 18px; left: 0; right: 0; text-align: center; color: #6E6E78;
+          font: 500 11px var(--mono); letter-spacing: .24em; text-transform: uppercase;
+          opacity: 0; transition: opacity .6s; z-index: 5; pointer-events: none; }
+  body.frames #overlay, body.frames #hint { display: none; }
+</style>
+<script type="importmap">
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="stage">
+  <div id="vignette"></div>
+  <div id="type">
+    <div id="wordmark"><span id="xyz"><b>X</b>YZ</span><span id="labs">Labs</span></div>
+    <div id="tag"><span id="typed"></span><span id="caret"></span><span id="ghost"></span></div>
+  </div>
+</div>
+<div id="overlay">
+  <svg viewBox="0 0 100 120"><polygon points="8,14 92,14 50,60" fill="#FAFAFB"/><polygon points="8,106 92,106 50,60" fill="#545FEC"/></svg>
+  <div>XYZ Labs · Hourglass sting</div>
+  <button id="roll">Roll it &nbsp;▶&nbsp; (sound on)</button>
+</div>
+<div id="hint">R replay · F fullscreen</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+/* ───────────────────────── Timeline (seconds) ─────────────────────────
+   0.0  void, dot grid and drone fade up, key light rises
+   0.5  triangles tumble in from opposite corners, out of focus (rack focus as they land)
+   2.6  ANTICIPATION: they pull apart, as if drawing breath
+   3.0  SNAP: they pinch into the X (impact at T.snap)
+   3.14 follow-through: short damped settle, bottom lags a beat; flash + ring at the pinch
+   3.3  grains of time fall through the pinch; the accent triangle charges up
+   4.1  camera pans down to reveal the wordmark, then the tagline types on
+   6.2  resolve chime; clean hold to the end, so it cuts or loops */
+const T = { arrive0: 0.5, arrive1: 2.6, antic: 3.0, snap: 3.14, sand0: 3.3, sand1: 5.0,
+            pan0: 4.1, pan1: 5.6, word: 4.45, type0: 5.2, typeStep: 0.055, chime: 6.25, end: 8.0 };
+const TAGLINE = 'Time, engineered.';
+
+const params = new URLSearchParams(location.search);
+const FRAMES = params.has('frames');               // deterministic export mode (Playwright)
+const RECORD = FRAMES ? params.get('frames') : params.get('record');   // 'reel' | 'landscape' | null
+const LOOP = params.has('loop');
+if (FRAMES) document.body.classList.add('frames');
+
+/* ───────────────────────── Easing ───────────────────────── */
+const clamp01 = x => Math.min(1, Math.max(0, x));
+const norm = (t, a, b) => clamp01((t - a) / (b - a));
+const lerp = (a, b, k) => a + (b - a) * k;
+const easeOutQuad = k => 1 - (1 - k) * (1 - k);
+const easeOutCubic = k => 1 - Math.pow(1 - k, 3);
+const easeOutQuart = k => 1 - Math.pow(1 - k, 4);
+const easeInCubic = k => k * k * k;
+const easeInOutCubic = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+const easeOutExpo = k => k >= 1 ? 1 : 1 - Math.pow(2, -10 * k);
+function mulberry32(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+/* ───────────────────────── Brand ───────────────────────── */
+const C = { ink: new THREE.Color('#0B0B0F'), paper: new THREE.Color('#FAFAFB'), mist: new THREE.Color('#C3C3CA'),
+            accent: new THREE.Color('#545FEC'), accentLight: new THREE.Color('#B9BDFF'), white: new THREE.Color('#FFFFFF') };
+
+/* ───────────────────────── Stage / renderer ───────────────────────── */
+const stage = document.getElementById('stage');
+const SIZES = { reel: [1080, 1920], landscape: [1920, 1080] };
+let W, H;
+function stageSize() { return RECORD && SIZES[RECORD] ? SIZES[RECORD] : [innerWidth, innerHeight]; }
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: FRAMES });
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.NeutralToneMapping;      // keeps the brand hexes true
+renderer.toneMappingExposure = 1.0;
+stage.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = C.ink.clone();
+scene.fog = new THREE.FogExp2(C.ink, 0.028);
+const FOV = 30;
+const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 100);
+
+/* Lighting: one key (the brightest point) aimed at the pinch, dim fill, a cool rim for edges,
+   and a pinch light that flashes on impact. Everything else stays in Ink. */
+scene.add(new THREE.HemisphereLight(0x9aa0c0, 0x0b0b0f, 0.22));
+const key = new THREE.SpotLight(0xffffff, 0, 0, 0.42, 0.75, 0);
+key.position.set(-3.2, 4.2, 7); key.target.position.set(0, 0, 0); scene.add(key, key.target);
+const rim = new THREE.DirectionalLight(C.mist, 0); rim.position.set(2.5, 2, -4); scene.add(rim);
+const pinchLight = new THREE.PointLight(C.accent, 0, 4, 1.5); pinchLight.position.set(0, 0, 0.5); scene.add(pinchLight);
+
+/* Dot grid on ink: 4–5% opacity, radially masked (brand texture) */
+const grid = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false,
+  uniforms: { uOpacity: { value: 0 } },
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }`,
+  fragmentShader: `varying vec2 vUv; uniform float uOpacity;
+    void main(){ vec2 p = (vUv - .5) * 40.; vec2 g = fract(p / .32) - .5;
+      float d = smoothstep(.085, .03, length(g)); float m = smoothstep(8.5, 1.5, length(p * vec2(1., 1.25)));
+      gl_FragColor = vec4(vec3(1.), d * m * uOpacity); }`
+}));
+grid.position.z = -3.2; scene.add(grid);
+
+/* The mark: exact SVG geometry (viewBox 100×120) mapped to world units, pinch at the origin.
+   Shallow extrude, NO bevel, so the pinch stays a single sharp point. */
+const CY = 0.92 * 2 / 3;   // centroid height of each triangle (rotate about the centroid in flight)
+function triGeo(s) {
+  const sh = new THREE.Shape();
+  sh.moveTo(-0.84, s * 0.92); sh.lineTo(0.84, s * 0.92); sh.lineTo(0, 0); sh.closePath();
+  const g = new THREE.ExtrudeGeometry(sh, { depth: 0.07, bevelEnabled: false });
+  g.translate(0, -s * CY, -0.035);
+  return g;
+}
+const topMat = new THREE.MeshStandardMaterial({ color: C.paper, roughness: 0.38, metalness: 0.0, emissive: C.paper, emissiveIntensity: 0 });
+const botMat = new THREE.MeshStandardMaterial({ color: C.accent, roughness: 0.32, metalness: 0.0, emissive: C.accent, emissiveIntensity: 0 });
+const topTri = new THREE.Mesh(triGeo(1), topMat);
+const botTri = new THREE.Mesh(triGeo(-1), botMat);
+scene.add(topTri, botTri);
+
+/* Pinch flash sprite + shock ring */
+function glowTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  const r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.25, 'rgba(255,255,255,.55)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 128, 128); const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; return tx;
+}
+const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), color: 0xffffff, transparent: true,
+  blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 }));
+glow.position.set(0, 0, 0.12); scene.add(glow);
+const ring = new THREE.Mesh(new THREE.RingGeometry(0.985, 1, 128), new THREE.MeshBasicMaterial({ color: C.accent,
+  transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0, side: THREE.DoubleSide }));
+ring.position.z = 0.05; scene.add(ring);
+
+/* Grains of time: stateless particles (pure function of t, so frame export is exact).
+   Indigo grains drain across the paper triangle, pass the pinch, and land as light on the indigo one. */
+const N = 260, rnd = mulberry32(2026);
+const grains = Array.from({ length: N }, (_, i) => {
+  const y0 = 0.14 + 0.6 * rnd(), yb = -(0.22 + 0.62 * rnd());
+  return { s: T.sand0 + (i / N) * (T.sand1 - T.sand0) + rnd() * 0.06, life: 0.85 + 0.35 * rnd(),
+           x0: (rnd() * 2 - 1) * y0 * 0.913 * 0.85, y0, xb: (rnd() * 2 - 1) * -yb * 0.913 * 0.8, yb, sz: 0.7 + 0.6 * rnd() };
+});
+const gPos = new Float32Array(N * 3), gCol = new Float32Array(N * 3), gA = new Float32Array(N), gS = new Float32Array(N);
+const gGeo = new THREE.BufferGeometry();
+gGeo.setAttribute('position', new THREE.BufferAttribute(gPos, 3));
+gGeo.setAttribute('aColor', new THREE.BufferAttribute(gCol, 3));
+gGeo.setAttribute('aAlpha', new THREE.BufferAttribute(gA, 1));
+gGeo.setAttribute('aSize', new THREE.BufferAttribute(gS, 1));
+const gMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false,
+  uniforms: { uScale: { value: 1 } },
+  vertexShader: `attribute vec3 aColor; attribute float aAlpha; attribute float aSize; uniform float uScale;
+    varying vec3 vC; varying float vA;
+    void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * mv;
+      gl_PointSize = 0.024 * aSize * uScale / -mv.z; vC = aColor; vA = aAlpha; }`,
+  fragmentShader: `varying vec3 vC; varying float vA;
+    void main(){ float a = smoothstep(.5, .12, length(gl_PointCoord - .5)) * vA; if (a < .01) discard; gl_FragColor = vec4(vC, a); }`
+});
+const grainPts = new THREE.Points(gGeo, gMat); grainPts.frustumCulled = false; scene.add(grainPts);
+
+/* Post: rack-focus depth of field + a restrained bloom on the flash */
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bokeh = new BokehPass(scene, camera, { focus: 10, aperture: 0.004, maxblur: 0.012 });
+composer.addPass(bokeh);
+const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.15, 0.45, 0.93);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+let D = 10, TY_END = -0.6;
+function resize() {
+  [W, H] = stageSize();
+  stage.style.width = W + 'px'; stage.style.height = H + 'px';
+  const fit = RECORD ? Math.min(innerWidth / W, innerHeight / H) : 1;
+  stage.style.transform = `translate(-50%,-50%) scale(${FRAMES ? 1 : fit})`;
+  const pr = RECORD ? 1 : Math.min(devicePixelRatio, 2);
+  renderer.setPixelRatio(pr); renderer.setSize(W, H, false);
+  composer.setPixelRatio(pr); composer.setSize(W, H);
+  camera.aspect = W / H; camera.updateProjectionMatrix();
+  bokeh.uniforms.aspect.value = camera.aspect;
+  // Frame the mark + wordmark + tagline: visible height must hold ~3.2 units and width ~3.1
+  const Hv = Math.max(5.0, 3.1 / camera.aspect);
+  D = Hv / (2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2)));
+  TY_END = -0.62;
+  gMat.uniforms.uScale.value = H * pr / (2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2)));
+}
+addEventListener('resize', resize); resize();
+
+/* ───────────────────────── Motion ───────────────────────── */
+function triState(t, s) {                       // s = +1 top, -1 bottom
+  const d = s > 0 ? 0 : 0.1;                    // overlapping action: bottom leaves a beat later
+  const a = easeOutQuart(norm(t, T.arrive0 + d, T.arrive1));
+  let x = lerp(-s * 2.8, 0, a), y = lerp(s * 1.9, 0, a), z = lerp(-3.0, 0, a);
+  let rx = lerp(s * 1.1, 0, a), ry = lerp(-s * 1.5, s * 0.3, a), rz = lerp(s * 0.8, 0, a);
+  let gap = lerp(0.9, 0.22, a), sc = 1;
+  const b = easeOutCubic(norm(t, T.arrive1, T.antic));       // anticipation: pull apart, draw breath
+  gap += 0.17 * b; ry += s * 0.08 * b; sc -= 0.03 * b;
+  const c = easeInCubic(norm(t, T.antic, T.snap));           // the snap
+  gap = lerp(gap, 0, c); ry = lerp(ry, 0, c); sc = lerp(sc, 1, c);
+  const k = t - T.snap - (s > 0 ? 0 : 0.05);                 // follow-through, bottom lags
+  if (k > 0) { const w = Math.exp(-k * 7) * Math.sin(k * 34); rz += s * 0.035 * w; z += 0.06 * w; sc += 0.02 * w; }
+  return { x, y: s * CY + y + s * gap, z, rx, ry, rz, sc };
+}
+function applyTri(m, st) { m.position.set(st.x, st.y, st.z); m.rotation.set(st.rx, st.ry, st.rz); m.scale.setScalar(st.sc); }
+
+const tmpV = new THREE.Vector3();
+const typeEl = document.getElementById('type'), wordEl = document.getElementById('wordmark'),
+      labsEl = document.getElementById('labs'), typedEl = document.getElementById('typed'),
+      ghostEl = document.getElementById('ghost'), caretEl = document.getElementById('caret');
+function project(x, y) { tmpV.set(x, y, 0).project(camera); return [(tmpV.x * .5 + .5) * W, (-tmpV.y * .5 + .5) * H]; }
+
+function update(t) {
+  // Camera: slow dolly-in + orbit settling to front-on; pan down to reveal the type
+  const p = easeOutQuad(norm(t, 0, T.end));
+  const kS = t - T.snap, push = kS > 0 ? 1 + 0.012 * Math.exp(-kS * 6) * Math.sin(kS * 28) : 1;
+  const dist = D * lerp(1.6, 1.0, p) * push;
+  const az = lerp(-0.38, 0, easeOutCubic(norm(t, 0, 7.6)));
+  const el = lerp(0.16, 0.02, easeOutCubic(norm(t, 0, 7.6)));
+  const ty = lerp(0, TY_END, easeInOutCubic(norm(t, T.pan0, T.pan1)));
+  camera.position.set(Math.sin(az) * Math.cos(el) * dist, ty + Math.sin(el) * dist, Math.cos(az) * Math.cos(el) * dist);
+  camera.lookAt(0, ty, 0);
+  camera.updateMatrixWorld();
+
+  applyTri(topTri, triState(t, 1));
+  applyTri(botTri, triState(t, -1));
+
+  // Lights come up like a stage
+  const up = easeInOutCubic(norm(t, 0.2, 2.4));
+  key.intensity = 2.6 * up; rim.intensity = 1.4 * up;
+  grid.material.uniforms.uOpacity.value = 0.05 * easeInOutCubic(norm(t, 0, 1.6));
+  topMat.emissiveIntensity = 0.1 + 0.06 * easeOutCubic(norm(t, T.snap, T.snap + 1));
+  const fill = easeInOutCubic(norm(t, T.sand0, 6.1));       // the accent "charges" as time pours in
+  botMat.emissiveIntensity = 0.12 + 0.42 * fill;
+
+  // Flash, ring, pinch light, bloom spike
+  const k = t - T.snap;
+  if (k > 0) {
+    const flash = Math.exp(-k * 3.6);
+    glow.material.opacity = Math.min(1, 0.85 * flash + 0.16 * fill);
+    glow.scale.setScalar(0.15 + 0.75 * easeOutExpo(Math.min(k / 0.4, 1)) * flash + 0.25 * fill);
+    glow.material.color.copy(C.white).lerp(C.accentLight, clamp01(k * 1.5));
+    const r = norm(k, 0, 1.0);
+    ring.scale.setScalar(0.05 + 1.55 * easeOutExpo(r)); ring.material.opacity = 0.6 * (1 - r) * (r < 1 ? 1 : 0);
+    pinchLight.intensity = 2.6 * flash + 0.9 * fill;
+    bloom.strength = 0.15 + 0.55 * flash;
+  } else { glow.material.opacity = 0; ring.material.opacity = 0; pinchLight.intensity = 0; bloom.strength = 0.15; }
+
+  // Rack focus: wide aperture while the triangles fly in from depth, sharp at the snap
+  bokeh.uniforms.focus.value = camera.position.distanceTo(tmpV.set(0, 0, 0));
+  bokeh.uniforms.aperture.value = lerp(0.006, 0.0004, easeInOutCubic(norm(t, 0.4, 2.9)));
+
+  // Grains
+  for (let i = 0; i < N; i++) {
+    const g = grains[i], u = (t - g.s) / g.life; let x = 0, y = 0, a = 0, col = C.accent;
+    if (u > 0 && u < 1) {
+      if (u < 0.45) { const e = (u / 0.45) ** 2; x = lerp(g.x0, 0, e); y = lerp(g.y0, 0, e); col = C.accent; }
+      else { const e = easeOutCubic((u - 0.45) / 0.55); x = g.xb * e; y = g.yb * e; col = C.accentLight; }
+      a = Math.min(1, u / 0.1) * Math.min(1, (1 - u) / 0.25) * 0.95;
+    }
+    gPos[i * 3] = x; gPos[i * 3 + 1] = y; gPos[i * 3 + 2] = 0.1;
+    gCol[i * 3] = col.r; gCol[i * 3 + 1] = col.g; gCol[i * 3 + 2] = col.b; gA[i] = a; gS[i] = g.sz;
+  }
+  gGeo.attributes.position.needsUpdate = gGeo.attributes.aColor.needsUpdate = gGeo.attributes.aAlpha.needsUpdate = true;
+  gGeo.attributes.aSize.needsUpdate = true;
+
+  // Type, locked to the projected mark so it lives in the same space as the 3D
+  const [mx, mTop] = project(0, 0.92), [, mBot] = project(0, -0.92);
+  const mh = mBot - mTop, u = mh / 100;
+  typeEl.style.setProperty('--u', u + 'px');
+  typeEl.style.transform = `translate(${mx - W / 2}px, ${mBot + mh * 0.2}px)`;
+  const w = easeOutCubic(norm(t, T.word, T.word + 0.8));
+  wordEl.style.opacity = w;
+  wordEl.style.transform = `translateY(${(1 - w) * 6 * u}px)`;
+  labsEl.style.letterSpacing = labsEl.style.marginRight = lerp(0.9, 0.42, easeOutQuart(norm(t, T.word, T.word + 1.2))) + 'em';
+  labsEl.style.marginRight = '-' + labsEl.style.letterSpacing;
+  const n = Math.max(0, Math.min(TAGLINE.length, Math.floor((t - T.type0) / T.typeStep) + 1));
+  typedEl.textContent = TAGLINE.slice(0, n);
+  ghostEl.textContent = TAGLINE.slice(n);           // keeps the line centred while it types
+  const typeEnd = T.type0 + TAGLINE.length * T.typeStep;
+  const caretOn = t > T.type0 - 0.25 && t < 7.6 && (t < typeEnd || Math.floor((t - typeEnd) / 0.45) % 2 === 0);
+  caretEl.style.opacity = caretOn ? 1 : 0;
+}
+
+/* ───────────────────────── Sound (Web Audio, all synthesized) ─────────────────────────
+   One builder for both live playback and OfflineAudioContext export, so they are identical. */
+function buildAudio(ctx, dest, t0) {
+  const R = mulberry32(7);
+  const master = ctx.createGain(); master.gain.value = 0.9;
+  const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 3;
+  master.connect(comp).connect(dest);
+  const sr = ctx.sampleRate;
+  const noise = ctx.createBuffer(1, sr * 2, sr); { const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = R() * 2 - 1; }
+  const ir = ctx.createBuffer(2, sr * 2.6, sr);
+  for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = (R() * 2 - 1) * Math.pow(1 - i / d.length, 3.2); }
+  const verb = ctx.createConvolver(); verb.buffer = ir; const wet = ctx.createGain(); wet.gain.value = 0.38; verb.connect(wet).connect(master);
+  const at = s => t0 + s;
+  const env = (param, pts) => { param.setValueAtTime(pts[0][1], at(pts[0][0])); for (const [s, v, exp] of pts.slice(1)) exp ? param.exponentialRampToValueAtTime(v, at(s)) : param.linearRampToValueAtTime(v, at(s)); };
+  const out = (node, dry = 1, send = 0, pan = 0) => { const p = ctx.createStereoPanner(); p.pan.value = pan; node.connect(p);
+    if (dry) { const g = ctx.createGain(); g.gain.value = dry; p.connect(g).connect(master); }
+    if (send) { const g = ctx.createGain(); g.gain.value = send; p.connect(g).connect(verb); } return p; };
+  const noiseSrc = (s, dur) => { const n = ctx.createBufferSource(); n.buffer = noise; n.loop = true; n.start(at(s), R() * 1.5); n.stop(at(s + dur)); return n; };
+  const osc = (type, f, s, dur) => { const o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, at(s)); o.start(at(s)); o.stop(at(s + dur)); return o; };
+
+  // Drone: A1 + E2 + A2 (slightly detuned), lowpassed, slow filter drift
+  { const g = ctx.createGain(); const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 380;
+    const lfo = osc('sine', 0.18, 0, T.end + 0.5); const lg = ctx.createGain(); lg.gain.value = 90; lfo.connect(lg).connect(lp.frequency);
+    for (const [ty, f] of [['sine', 55], ['triangle', 82.41], ['sine', 110.4]]) osc(ty, f, 0, T.end + 0.5).connect(g);
+    env(g.gain, [[0, 0], [1.6, 0.11], [6.4, 0.09], [T.end + 0.4, 0.0001, 1]]);
+    g.connect(lp); out(lp, 1, 0.15); }
+
+  // Approach: two filtered-noise swells, panned from the corner each triangle enters from
+  for (const [pan, d] of [[-0.6, 0], [0.6, 0.1]]) {
+    const n = noiseSrc(0.4 + d, 2.4); const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 0.9;
+    env(bp.frequency, [[0.4 + d, 260], [2.5, 1500, 1]]); const g = ctx.createGain(); env(g.gain, [[0.4 + d, 0.0001], [1.6, 0.05, 1], [2.6, 0.0001, 1]]);
+    n.connect(bp).connect(g); const p = out(g, 1, 0.3, pan); p.pan.linearRampToValueAtTime(0, at(2.5));
+  }
+  // Anticipation: rising air + pitch riser, cut dead at the snap
+  { const n = noiseSrc(T.arrive1, 0.6); const hp = ctx.createBiquadFilter(); hp.type = 'highpass';
+    env(hp.frequency, [[T.arrive1, 700], [T.snap, 6500, 1]]); const g = ctx.createGain();
+    env(g.gain, [[T.arrive1, 0.0001], [T.snap - 0.01, 0.07, 1]]); g.gain.setValueAtTime(0, at(T.snap));
+    n.connect(hp).connect(g); out(g, 1, 0.2);
+    const o = osc('sine', 220, T.arrive1, 0.6); o.frequency.exponentialRampToValueAtTime(470, at(T.snap));
+    const og = ctx.createGain(); env(og.gain, [[T.arrive1, 0.0001], [T.snap - 0.01, 0.03, 1]]); og.gain.setValueAtTime(0, at(T.snap)); o.connect(og); out(og, 1, 0.3); }
+
+  // Impact: sub thump + tight click + glassy shimmer (A major partials, into the reverb)
+  { const s = T.snap;
+    const k = osc('sine', 150, s, 0.8); k.frequency.exponentialRampToValueAtTime(38, at(s + 0.28));
+    const kg = ctx.createGain(); env(kg.gain, [[s, 0.95], [s + 0.6, 0.0001, 1]]); k.connect(kg); out(kg, 1, 0.1);
+    const sub = osc('sine', 55, s, 1.6); const sg = ctx.createGain(); env(sg.gain, [[s, 0.3], [s + 1.5, 0.0001, 1]]); sub.connect(sg); out(sg, 1, 0);
+    const c = noiseSrc(s, 0.05); const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 3200;
+    const cg = ctx.createGain(); env(cg.gain, [[s, 0.32], [s + 0.04, 0.0001, 1]]); c.connect(hp).connect(cg); out(cg, 1, 0.4);
+    for (const [f, v] of [[1318.5, 0.05], [1760, 0.035], [2637, 0.025]]) {
+      const o = osc('triangle', f, s, 3); const g = ctx.createGain(); env(g.gain, [[s, v], [s + 2.8, 0.0001, 1]]); o.connect(g); out(g, 0.4, 1); } }
+
+  // Grains: a soft high pour + scattered ticks
+  { const n = noiseSrc(T.sand0, 3); const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 5200; bp.Q.value = 2.2;
+    const g = ctx.createGain(); env(g.gain, [[T.sand0, 0.0001], [T.sand0 + 0.5, 0.014, 1], [T.sand1 + 0.4, 0.010], [6.2, 0.0001, 1]]);
+    n.connect(bp).connect(g); out(g, 1, 0.3);
+    for (let i = 0; i < 46; i++) { const s = T.sand0 + 0.1 + R() * (T.sand1 + 0.6 - T.sand0); const n2 = noiseSrc(s, 0.02);
+      const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 5000 + R() * 4000; f.Q.value = 6;
+      const g2 = ctx.createGain(); env(g2.gain, [[s, 0.02 + R() * 0.025], [s + 0.012, 0.0001, 1]]); n2.connect(f).connect(g2); out(g2, 1, 0.5, R() * 1.2 - 0.6); } }
+
+  // Wordmark: an A-major pad swells in, consonant with the drone
+  { const g = ctx.createGain(); const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1700;
+    for (const f of [220, 277.18, 329.63, 440]) { osc('sine', f, T.word - 0.1, 4).connect(g); osc('triangle', f * 1.003, T.word - 0.1, 4).connect(g); }
+    env(g.gain, [[T.word - 0.1, 0.0001], [T.word + 1.0, 0.018, 1], [6.6, 0.014], [T.end + 0.3, 0.0001, 1]]);
+    g.connect(lp); out(lp, 0.7, 0.8); }
+
+  // Type-on: soft key clicks
+  for (let i = 0; i < TAGLINE.length; i++) { if (TAGLINE[i] === ' ') continue;
+    const s = T.type0 + i * T.typeStep + R() * 0.008; const n = noiseSrc(s, 0.03);
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2200 + R() * 900; bp.Q.value = 1.6;
+    const g = ctx.createGain(); env(g.gain, [[s, 0.07 + R() * 0.03], [s + 0.022, 0.0001, 1]]); n.connect(bp).connect(g); out(g, 1, 0.15, R() * 0.3 - 0.15); }
+
+  // Resolve chime
+  for (const [f, v] of [[880, 0.035], [1318.5, 0.02]]) { const o = osc('sine', f, T.chime, 2.6);
+    const g = ctx.createGain(); env(g.gain, [[T.chime, 0.0001], [T.chime + 0.02, v, 1], [T.chime + 2.4, 0.0001, 1]]); o.connect(g); out(g, 0.5, 1); }
+  return master;
+}
+
+function wavFromBuffer(buf) {
+  const n = buf.length, ch = buf.numberOfChannels, sr = buf.sampleRate, out = new DataView(new ArrayBuffer(44 + n * ch * 2));
+  const ws = (o, s) => { for (let i = 0; i < s.length; i++) out.setUint8(o + i, s.charCodeAt(i)); };
+  ws(0, 'RIFF'); out.setUint32(4, 36 + n * ch * 2, true); ws(8, 'WAVE'); ws(12, 'fmt '); out.setUint32(16, 16, true);
+  out.setUint16(20, 1, true); out.setUint16(22, ch, true); out.setUint32(24, sr, true); out.setUint32(28, sr * ch * 2, true);
+  out.setUint16(32, ch * 2, true); out.setUint16(34, 16, true); ws(36, 'data'); out.setUint32(40, n * ch * 2, true);
+  const data = [...Array(ch)].map((_, c) => buf.getChannelData(c)); let o = 44;
+  for (let i = 0; i < n; i++) for (let c = 0; c < ch; c++) { const v = Math.max(-1, Math.min(1, data[c][i])); out.setInt16(o, v < 0 ? v * 0x8000 : v * 0x7FFF, true); o += 2; }
+  return new Uint8Array(out.buffer);
+}
+
+/* ───────────────────────── Playback ───────────────────────── */
+let actx = null, master = null, t0 = 0, perf0 = 0, running = false;
+const now = () => actx ? actx.currentTime - t0 : (performance.now() - perf0) / 1000;
+function roll() {
+  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch { actx = null; }
+  if (master) master.disconnect();
+  if (actx) { t0 = actx.currentTime + 0.08; master = buildAudio(actx, actx.destination, t0); } else perf0 = performance.now();
+  running = true; document.getElementById('hint').style.opacity = 0;
+}
+function loop() {
+  requestAnimationFrame(loop);
+  const t = running ? Math.max(0, now()) : 0;
+  if (running && t > T.end + 0.6) { if (LOOP) roll(); else document.getElementById('hint').style.opacity = RECORD ? 0 : 1; }
+  update(Math.min(t, T.end)); composer.render();
+}
+
+await document.fonts.ready;
+if (FRAMES) {
+  window.__film = {
+    duration: T.end, size: [W, H],
+    renderAt(t) { update(t); composer.render(); return true; },
+    async renderAudio() {
+      const sr = 48000, oc = new OfflineAudioContext(2, Math.ceil(sr * (T.end + 0.2)), sr);
+      buildAudio(oc, oc.destination, 0);
+      const bytes = wavFromBuffer(await oc.startRendering()); let s = '';
+      for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+      return btoa(s);
+    }
+  };
+  update(0); composer.render(); window.__filmReady = true;
+} else {
+  const ov = document.getElementById('overlay');
+  ov.addEventListener('click', () => { ov.style.opacity = 0; setTimeout(() => ov.remove(), 500); roll(); }, { once: true });
+  addEventListener('keydown', e => {
+    if (e.key === 'r' || e.key === 'R') { if (!document.getElementById('overlay')) roll(); }
+    if (e.key === 'f' || e.key === 'F') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  });
+  loop();
+}
+</script>
+</body>
+</html>
