@@ -18,11 +18,11 @@
     --antio: "Antio", "Patrick Hand SC", serif; --futura: "Futura TEM", Futura, "Jost", sans-serif;
     --cjk: "ZCOOL KuaiLe", "PingFang SC", "Microsoft YaHei", sans-serif;
   }
-  html, body { margin: 0; height: 100%; background: #07150d; overflow: hidden; }
-  #stage { position: absolute; left: 50%; top: 50%; overflow: hidden; background: #07150d; transform-origin: 50% 50%; }
+  html, body { margin: 0; height: 100%; background: #060b1a; overflow: hidden; }
+  #stage { position: absolute; left: 50%; top: 50%; overflow: hidden; background: #060b1a; transform-origin: 50% 50%; }
   #stage canvas { display: block; width: 100%; height: 100%; }
   #vignette { position: absolute; inset: 0; pointer-events: none;
-              background: radial-gradient(ellipse at 50% 48%, transparent 52%, rgba(3,10,6,.55) 100%); }
+              background: radial-gradient(ellipse at 50% 48%, transparent 52%, rgba(2,5,14,.55) 100%); }
   .anchor { position: absolute; left: 0; top: 0; width: 100%; text-align: center; pointer-events: none; --u: 4px; }
   #greet { transform-origin: 50% 100%; }
   #cjk { font-family: var(--cjk); font-size: calc(var(--u) * 19); color: var(--cream); line-height: 1.05;
@@ -142,8 +142,8 @@ const sky = add(new THREE.Mesh(new THREE.PlaneGeometry(220, 120), new THREE.Shad
   vertexShader: worldVS,
   fragmentShader: `varying vec3 vW; uniform vec3 uMoon;
     void main(){ float k = smoothstep(-6., 26., vW.y);
-      vec3 c = mix(vec3(.052,.13,.082), vec3(.008,.03,.018), k);
-      float d = length(vW.xy - uMoon.xy); c += vec3(.55,.6,.5) * .16 * exp(-d * .16) + vec3(.9,.9,.8) * .05 * exp(-d * .6);
+      vec3 c = mix(vec3(.03,.055,.15), vec3(.003,.007,.028), k);
+      float d = length(vW.xy - uMoon.xy); c += vec3(.5,.58,.75) * .16 * exp(-d * .16) + vec3(.9,.92,.95) * .05 * exp(-d * .6);
       gl_FragColor = vec4(c, 1.); }`
 })));
 sky.position.set(0, 14, -46);
@@ -187,8 +187,8 @@ function hill(z, base, amp, freq, seed, body, ridge) {
   }));
   m.position.set(0, base - 30 + amp * 1.5, z); return add(m);
 }
-const hills = [hill(-34, 1.6, 3.2, .09, 3.1, '#183a28', '#5d7a6a'), hill(-20, -0.1, 2.0, .16, 7.7, '#11301f', '#4a6656'),
-               hill(-9, -1.0, 1.0, .3, 1.9, '#0b2416', '#37503f')];
+const hills = [hill(-34, 1.6, 3.2, .09, 3.1, '#1b2b50', '#66779c'), hill(-20, -0.1, 2.0, .16, 7.7, '#132140', '#4f5f82'),
+               hill(-9, -1.0, 1.0, .3, 1.9, '#0b1630', '#394866')];
 
 /* Cottage windows on the hills: a nod to the storybook landscape on the TEM site */
 const windows = [[-7.5, 1.9, -33.8], [9.5, 0.75, -19.8], [-4.2, -0.5, -19.8]].map(([x, y, z], i) => {
@@ -226,7 +226,7 @@ const bankFrag = (drift) => NOISE + `varying vec3 vW; uniform float uWarm;
               : `float a = smoothstep(h + .012, h - .012, vW.y);`}
       if (a < .003) discard;
       float dn = clamp((h - vW.y) / 2.2, 0., 1.);
-      vec3 c = mix(vec3(.36,.43,.45), vec3(.11,.16,.16), dn) * (.95 + .08 * fbm(vW.xy * 3.));
+      vec3 c = mix(vec3(.36,.41,.52), vec3(.09,.11,.19), dn) * (.95 + .08 * fbm(vW.xy * 3.));
       vec2 q = (vW.xy - vec2(.1, -.85)) * vec2(.8, 1.4);
       float w = exp(-dot(q, q) * .9) * uWarm;
       c = mix(c, vec3(.98, .88, .74), w * .7);
@@ -373,7 +373,7 @@ function update(t) {
   lamp.material.opacity = .42 * flick + .03 * Math.sin(t * 2.3) * flick;
   bank.material.uniforms.uWarm.value = drift.material.uniforms.uWarm.value = flick;
   shadow.material.opacity = .25 + .3 * flick; contact.material.opacity = .45 + .35 * flick;
-  const night = new THREE.Color(.42, .5, .56), day = new THREE.Color(1, 1, 1);
+  const night = new THREE.Color(.4, .47, .62), day = new THREE.Color(1, 1, 1);
   logoMat.color.copy(night).lerp(day, flick);
   windows.forEach((w, i) => w.material.opacity = easeOutCubic(norm(t, .5 + i * .35, 1.4 + i * .35)) * (.85 + .15 * Math.sin(t * 3 + i)));
 

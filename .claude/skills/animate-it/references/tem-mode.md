@@ -36,7 +36,10 @@ Brand details below were taken from the live site in Dec 2026; re-check the site
 | Text, near-black | `#1C1917` / `#292524` |
 | Fox blush pink (estimated by eye) | `#F6BFCB` |
 
-Night or festive grading: keep it in the greens (forest to near-black green), never a generic blue night.
+Night or festive scenes: use a **deep blue night** (sky about `#1B2E55` at the horizon to near-black navy
+`#060B1A`, hills in slate blues). The TEM team's feedback: an all-green background "looks Christmassy", and the
+blue makes the matcha green and the fox stand out. Keep the brand greens and cream for the artwork, text and accents.
+Ground the fox: place it ON a surface with a contact shadow, never perched on a skyline (team feedback: "looks like it's floating").
 
 ## Typography
 - **Antio**: the hand-lettered, uneven capitals used for headings and the wordmark. `.../Antio%20Regular.woff2`
@@ -50,5 +53,5 @@ Night or festive grading: keep it in the greens (forest to near-black green), ne
 - Sound: music box or soft keys in a pentatonic key, light ambience, little foley (pours, plips, whisking). Calm, never loud.
 
 ## Reference film
-`films/tem-winter-solstice/film.html` (Dec 2026 Dongzhi greeting): night storybook hills, the real fox logo on a snow bank,
+`films/tem-winter-solstice/film.html` (Dec 2026 Dongzhi greeting): deep-blue night, storybook hills, the real fox logo sitting in a snow bank,
 tang yuan dropping into the bowl, steam that becomes the greeting. Reuse its patterns.
