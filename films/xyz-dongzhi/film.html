@@ -242,7 +242,7 @@ function resize() {
   const pr = RECORD ? 1 : Math.min(devicePixelRatio, 2);
   renderer.setPixelRatio(pr); renderer.setSize(W, H, false); composer.setPixelRatio(pr); composer.setSize(W, H);
   camera.aspect = W / H; camera.updateProjectionMatrix();
-  const th = 2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2)), Hv = Math.max(3.6, 2.9 / camera.aspect);
+  const th = 2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2)), Hv = Math.max(4.3, 2.9 / camera.aspect);
   D = Hv / th; TY = .5 - .16 * Hv;
   D0 = Math.max(2.25 / (th * camera.aspect), 2.05 / th); D1 = D0 * 1.12;   // opening: the bowl fills the frame from above
                        // bowl sits in the upper part; copy and wordmark below
@@ -261,7 +261,7 @@ function update(t) {
   // Camera: overhead into the empty bowl → widen for the pour → lift back to a low three-quarter view
   const a = easeInOutCubic(norm(t, T.pour0 - .3, T.cam0)), b = easeInOutCubic(norm(t, T.cam0, T.cam1));
   const dist = lerp(lerp(lerp(D0 * 1.08, D0, easeOutQuad(norm(t, 0, 2))), D1, a), D, b) * lerp(1, .97, easeOutQuad(norm(t, T.cam1, T.end)));
-  const elv = lerp(lerp(1.18, .95, a), .36, b), az = lerp(-.22, 0, easeOutCubic(norm(t, 0, T.cam1)));
+  const elv = lerp(lerp(1.18, .95, a), Math.PI / 4, b), az = lerp(-.22, 0, easeOutCubic(norm(t, 0, T.cam1)));
   const ty = lerp(.4, TY, b);
   camera.position.set(Math.sin(az) * Math.cos(elv) * dist, ty + Math.sin(elv) * dist, Math.cos(az) * Math.cos(elv) * dist);
   camera.lookAt(0, ty, 0); camera.updateMatrixWorld();
@@ -298,10 +298,10 @@ function update(t) {
   balls.forEach((bl, i) => {
     const f0 = bl.td - .5;
     if (t < f0) { bl.m.visible = false; bl.h.material.opacity = 0; return; }
-    let y, sx = 1, sy = 1; const rest = SOUP_TOP + TR * .2;
+    let y, sx = 1, sy = 1; const rest = SOUP_TOP - TR * .25;   // floating low in the soup: only the tops show
     if (t < bl.td) { const e = norm(t, f0, bl.td); y = lerp(3.6, rest, easeInQuad(e)); sy = 1 + .12 * e; sx = 1 - .05 * e; }
     else { const k = t - bl.td, w = Math.exp(-k * 6) * Math.sin(k * 20);
-      y = rest - .025 * w + .005 * Math.sin(t * 1.7 + i * 1.4) * norm(k, .5, 1.5); sx = 1 + .12 * Math.exp(-k * 9); sy = 1 - .14 * Math.exp(-k * 9); }
+      y = rest - .03 * w + .005 * Math.sin(t * 1.7 + i * 1.4) * norm(k, .5, 1.5); sx = 1 + .12 * Math.exp(-k * 9); sy = 1 - .14 * Math.exp(-k * 9); }
     bl.m.visible = true; bl.m.position.set(bl.x, y, bl.z); bl.m.scale.set(TR * sx, TR * sy, TR * sx);
     bl.h.position.set(bl.x, y, bl.z - .05); bl.h.scale.setScalar(TR * 4); bl.h.material.opacity = .16;
   });
