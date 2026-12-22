@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XYZ Labs · The Turning Point (Winter Solstice)</title>
+<!-- XYZ mode: Google Fonts (Sora, JetBrains Mono, and a 4-glyph Noto Sans SC subset) is the one external load besides Three.js -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&family=Sora:wght@600;700&display=block" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@600&text=%E5%86%AC%E8%87%B3%E5%BF%AB%E4%B9%90&display=block" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0B0B0F; --paper: #FAFAFB; --g400: #9A9AA3; --g300: #C3C3CA; --accent: #545FEC;
+    --sora: Sora, "Century Gothic", system-ui, sans-serif;
+    --mono: "JetBrains Mono", Consolas, ui-monospace, monospace;
+    --cjk: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  html, body { margin: 0; height: 100%; background: var(--ink); overflow: hidden; }
+  #stage { position: absolute; left: 50%; top: 50%; overflow: hidden; background: var(--ink); transform-origin: 50% 50%; }
+  #stage canvas { display: block; width: 100%; height: 100%; }
+  #vignette { position: absolute; inset: 0; pointer-events: none;
+              background: radial-gradient(ellipse at 50% 42%, transparent 48%, rgba(0,0,0,.62) 100%); }
+  .anchor { position: absolute; left: 0; top: 0; width: 100%; text-align: center; pointer-events: none; --u: 4px; }
+  .line { position: absolute; left: 0; right: 0; font-family: var(--sora); font-weight: 600; font-size: calc(var(--u) * 12.5);
+          letter-spacing: -0.02em; color: var(--g300); opacity: 0; white-space: nowrap; }
+  #hws { font-family: var(--sora); font-weight: 700; font-size: calc(var(--u) * 14.5); letter-spacing: -0.03em;
+         color: var(--paper); line-height: 1.05; opacity: 0; white-space: nowrap; }
+  #cjk { margin-top: calc(var(--u) * 4); font-family: var(--cjk); font-weight: 600; font-size: calc(var(--u) * 10);
+         letter-spacing: .32em; margin-right: -.32em; color: var(--g400); line-height: 1; opacity: 0; }
+  #foot { position: absolute; left: 0; right: 0; bottom: 6.5%; text-align: center; pointer-events: none; opacity: 0; --v: 4px; }
+  #wordmark { display: inline-flex; align-items: baseline; gap: calc(var(--v) * 1.1); }
+  #xyz { font-family: var(--sora); font-weight: 700; font-size: calc(var(--v) * 5.4); letter-spacing: -0.03em; color: var(--paper); line-height: 1; }
+  #xyz b { color: var(--accent); font-weight: 700; }
+  #labs { font-family: var(--mono); font-weight: 500; font-size: calc(var(--v) * 1.75); text-transform: uppercase;
+          color: var(--g400); letter-spacing: .42em; margin-right: -.42em; line-height: 1; }
+  #tagline { margin-top: calc(var(--v) * 1.6); font-family: var(--mono); font-weight: 500; font-size: calc(var(--v) * 1.5);
+             text-transform: uppercase; letter-spacing: .3em; margin-right: -.3em; color: var(--g400); }
+  #overlay { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+             gap: 22px; background: var(--ink); color: var(--g400); font-family: var(--mono); font-size: 12px;
+             letter-spacing: .24em; text-transform: uppercase; cursor: pointer; z-index: 10; transition: opacity .5s; }
+  #overlay svg { width: 44px; }
+  #overlay button { font: 600 15px var(--sora); letter-spacing: -0.01em; text-transform: none; color: var(--ink);
+                    background: var(--paper); border: 0; border-radius: 14px; padding: 14px 26px; cursor: pointer; }
+  #hint { position: fixed; bottom: 18px; left: 0; right: 0; text-align: center; color: #6E6E78;
+          font: 500 11px var(--mono); letter-spacing: .24em; text-transform: uppercase; opacity: 0; transition: opacity .6s; z-index: 5; pointer-events: none; }
+  body.frames #overlay, body.frames #hint { display: none; }
+</style>
+<script type="importmap">
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="stage">
+  <div id="vignette"></div>
+  <div id="story" class="anchor">
+    <div class="line" id="l1">The longest night.</div>
+    <div class="line" id="l2">Then the light returns.</div>
+  </div>
+  <div id="greet" class="anchor"><div id="hws">Happy Winter Solstice</div><div id="cjk">冬至快乐</div></div>
+  <div id="foot">
+    <div id="wordmark"><span id="xyz"><b>X</b>YZ</span><span id="labs">Labs</span></div>
+    <div id="tagline">Time, engineered.</div>
+  </div>
+</div>
+<div id="overlay">
+  <svg viewBox="0 0 100 120"><polygon points="8,14 92,14 50,60" fill="#FAFAFB"/><polygon points="8,106 92,106 50,60" fill="#545FEC"/></svg>
+  <div>XYZ Labs · Winter Solstice</div>
+  <button id="roll">Roll it &nbsp;▶&nbsp; (sound on)</button>
+</div>
+<div id="hint">R replay · F fullscreen</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+/* ───────────────────────── Timeline (seconds): "The turning point" ─────────────────────────
+   0.0  the longest night: stars, cold key light; the last grains of light trickle through the pinch, slowing
+   1.0  "The longest night."
+   3.65 the flow has stopped. ANTICIPATION: the mark sinks and tips back, as if gathering itself
+   3.95 THE FLIP: the hourglass turns over (time turns toward the light); colours hand over mid-turn
+   4.75 lands upright in its approved colours; damped settle (follow-through); impact at the pinch
+   4.9  light pours again, brighter; an Indigo dawn rises behind; "Then the light returns."
+   6.3  camera eases down: "Happy Winter Solstice · 冬至快乐"; 7.6 wordmark + "Time, engineered."; hold to 10s */
+const T = { l1: 1.0, antic: 3.65, flip0: 3.95, flip1: 4.75, pour0: 4.95, pour1: 9.4, l2: 5.0, pan0: 6.0, pan1: 7.1,
+            greet: 6.45, cjk: 6.95, foot: 7.6, end: 10.0 };
+
+const params = new URLSearchParams(location.search);
+const FRAMES = params.has('frames');
+const RECORD = FRAMES ? params.get('frames') : params.get('record');
+const LOOP = params.has('loop');
+if (FRAMES) document.body.classList.add('frames');
+
+/* ───────────────────────── Easing ───────────────────────── */
+const clamp01 = x => Math.min(1, Math.max(0, x));
+const norm = (t, a, b) => clamp01((t - a) / (b - a));
+const lerp = (a, b, k) => a + (b - a) * k;
+const easeOutQuad = k => 1 - (1 - k) * (1 - k);
+const easeOutCubic = k => 1 - Math.pow(1 - k, 3);
+const easeOutQuart = k => 1 - Math.pow(1 - k, 4);
+const easeInOutCubic = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+const easeInOutQuart = k => k < .5 ? 8 * k ** 4 : 1 - Math.pow(-2 * k + 2, 4) / 2;
+const easeOutExpo = k => k >= 1 ? 1 : 1 - Math.pow(2, -10 * k);
+function mulberry32(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+/* ───────────────────────── Brand ───────────────────────── */
+const C = { ink: new THREE.Color('#0B0B0F'), paper: new THREE.Color('#FAFAFB'), mist: new THREE.Color('#C3C3CA'),
+            accent: new THREE.Color('#545FEC'), accentLight: new THREE.Color('#B9BDFF'), white: new THREE.Color('#FFFFFF'),
+            cool: new THREE.Color('#AFC0FF') };
+
+/* ───────────────────────── Renderer ───────────────────────── */
+const stage = document.getElementById('stage');
+const SIZES = { reel: [1080, 1920], landscape: [1920, 1080], square: [1080, 1080] };
+let W, H;
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: FRAMES });
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.NeutralToneMapping;
+stage.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = C.ink.clone();
+scene.fog = new THREE.FogExp2(C.ink, 0.026);
+const FOV = 30;
+const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 100);
+
+/* Lighting: one key (cold and low on the longest night, warm-white once the light returns), a rim, a pinch light */
+scene.add(new THREE.HemisphereLight(0x8f98c8, 0x0b0b0f, 0.2));
+const key = new THREE.SpotLight(0xffffff, 0, 0, 0.42, 0.75, 0);
+key.position.set(-3.2, 4.2, 7); key.target.position.set(0, 0, 0); scene.add(key, key.target);
+const rim = new THREE.DirectionalLight(C.mist, 0); rim.position.set(2.5, 2, -4); scene.add(rim);
+const pinchLight = new THREE.PointLight(C.accent, 0, 4, 1.5); pinchLight.position.set(0, 0, 0.5); scene.add(pinchLight);
+
+/* Stars (deterministic twinkle) and the Indigo dawn that rises behind the mark */
+{ const r = mulberry32(21), n = 420, p = new Float32Array(n * 3), ph = new Float32Array(n);
+  for (let i = 0; i < n; i++) { p[i*3] = (r()*2-1) * 16; p[i*3+1] = (r()*2-1) * 16; p[i*3+2] = -6 - r() * 2; ph[i] = r() * 6.28; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('aPh', new THREE.BufferAttribute(ph, 1));
+  var stars = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false,
+    uniforms: { uT: { value: 0 }, uPR: { value: 1 }, uOp: { value: 0 } },
+    vertexShader: `attribute float aPh; uniform float uT, uPR; varying float vA;
+      void main(){ vA = .4 + .6 * (.5 + .5 * sin(uT * (1.1 + fract(aPh) * 1.9) + aPh)); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+        gl_PointSize = (1.8 + 2.2 * fract(aPh * 7.)) * uPR; }`,
+    fragmentShader: `varying float vA; uniform float uOp; void main(){ float d = length(gl_PointCoord - .5);
+      gl_FragColor = vec4(vec3(.92, .94, 1.), smoothstep(.5, 0., d) * vA * uOp); }` }));
+  scene.add(stars); }
+const dawn = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.ShaderMaterial({ transparent: true, depthWrite: false,
+  blending: THREE.AdditiveBlending, uniforms: { uDawn: { value: 0 }, uCol: { value: C.accent.clone() } },
+  vertexShader: `varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+  fragmentShader: `varying vec3 vW; uniform float uDawn; uniform vec3 uCol;
+    void main(){ float d = length(vec2(vW.x * .5, vW.y + 9.)); float a = exp(-d * .42) * 1.2 + exp(-length(vW.xy) * .9) * .12;
+      gl_FragColor = vec4(uCol * a * uDawn, 1.); }` }));
+dawn.position.z = -5; scene.add(dawn);
+
+/* The mark: exact SVG geometry, pinch at the origin, no bevel. Both triangles live in one group that flips about the pinch. */
+const CY = 0.92 * 2 / 3;
+function triGeo(s) {
+  const sh = new THREE.Shape(); sh.moveTo(-0.84, s * 0.92); sh.lineTo(0.84, s * 0.92); sh.lineTo(0, 0); sh.closePath();
+  const g = new THREE.ExtrudeGeometry(sh, { depth: 0.07, bevelEnabled: false }); g.translate(0, 0, -0.035); return g;
+}
+const matA = new THREE.MeshStandardMaterial({ color: C.paper.clone(), roughness: .38, emissive: C.paper.clone(), emissiveIntensity: .1 });
+const matB = new THREE.MeshStandardMaterial({ color: C.accent.clone(), roughness: .32, emissive: C.accent.clone(), emissiveIntensity: .12 });
+const mark = new THREE.Group(); scene.add(mark);
+const triA = new THREE.Mesh(triGeo(1), matA), triB = new THREE.Mesh(triGeo(-1), matB);   // A starts on top, B below
+mark.add(triA, triB);
+
+/* Pinch flash + ring */
+function glowTexture() { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.25, 'rgba(255,255,255,.55)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
+const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTexture(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 }));
+glow.position.set(0, 0, .12); scene.add(glow);
+const ring = new THREE.Mesh(new THREE.RingGeometry(.985, 1, 128), new THREE.MeshBasicMaterial({ color: C.accent, transparent: true,
+  blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0, side: THREE.DoubleSide }));
+ring.position.z = .05; scene.add(ring);
+
+/* Grains of light. Phase 1: a trickle that thins and slows (the longest night). Phase 2: a bright, steady pour. */
+const rnd = mulberry32(2112), grains = [];
+const N1 = 70, N2 = 230;
+for (let i = 0; i < N1; i++) { const k = i / (N1 - 1);
+  grains.push({ s: 0.15 + 2.45 * Math.sqrt(k) + rnd() * .03, life: 0.8 + 0.3 * k, bright: 0 }); }
+for (let i = 0; i < N2; i++) grains.push({ s: T.pour0 + (i / N2) * (T.pour1 - T.pour0) + rnd() * .05, life: .85 + .3 * rnd(), bright: 1 });
+for (const g of grains) { g.y0 = .14 + .6 * rnd(); g.yb = -(.22 + .62 * rnd()); g.x0 = (rnd() * 2 - 1) * g.y0 * .913 * .85;
+  g.xb = (rnd() * 2 - 1) * -g.yb * .913 * .8; g.sz = .7 + .6 * rnd(); }
+const N = grains.length;
+const gPos = new Float32Array(N * 3), gCol = new Float32Array(N * 3), gA = new Float32Array(N), gS = new Float32Array(N);
+const gGeo = new THREE.BufferGeometry();
+gGeo.setAttribute('position', new THREE.BufferAttribute(gPos, 3)); gGeo.setAttribute('aColor', new THREE.BufferAttribute(gCol, 3));
+gGeo.setAttribute('aAlpha', new THREE.BufferAttribute(gA, 1)); gGeo.setAttribute('aSize', new THREE.BufferAttribute(gS, 1));
+const gMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uScale: { value: 1 } },
+  vertexShader: `attribute vec3 aColor; attribute float aAlpha; attribute float aSize; uniform float uScale; varying vec3 vC; varying float vA;
+    void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * mv; gl_PointSize = .024 * aSize * uScale / -mv.z; vC = aColor; vA = aAlpha; }`,
+  fragmentShader: `varying vec3 vC; varying float vA; void main(){ float a = smoothstep(.5, .12, length(gl_PointCoord - .5)) * vA; if (a < .01) discard; gl_FragColor = vec4(vC, a); }` });
+const grainPts = new THREE.Points(gGeo, gMat); grainPts.frustumCulled = false; scene.add(grainPts);
+
+/* Post */
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bokeh = new BokehPass(scene, camera, { focus: 10, aperture: .003, maxblur: .01 });
+composer.addPass(bokeh);
+const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .15, .45, .93);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+let D = 10, TY_END = -0.7;
+function resize() {
+  [W, H] = RECORD && SIZES[RECORD] ? SIZES[RECORD] : [innerWidth, innerHeight];
+  stage.style.width = W + 'px'; stage.style.height = H + 'px';
+  const fit = RECORD ? Math.min(innerWidth / W, innerHeight / H) : 1;
+  stage.style.transform = `translate(-50%,-50%) scale(${FRAMES ? 1 : fit})`;
+  const pr = RECORD ? 1 : Math.min(devicePixelRatio, 2);
+  renderer.setPixelRatio(pr); renderer.setSize(W, H, false); composer.setPixelRatio(pr); composer.setSize(W, H);
+  camera.aspect = W / H; camera.updateProjectionMatrix(); bokeh.uniforms.aspect.value = camera.aspect;
+  const Hv = Math.max(5.6, 3.3 / camera.aspect), th = 2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2));
+  D = Hv / th;
+  gMat.uniforms.uScale.value = H * pr / th; stars.material.uniforms.uPR.value = pr;
+  document.getElementById('foot').style.setProperty('--v', Math.min(W, H) / 72 + 'px');
+}
+addEventListener('resize', resize); resize();
+
+/* ───────────────────────── Update (pure function of t) ───────────────────────── */
+const tmp = new THREE.Vector3();
+const el = id => document.getElementById(id);
+const storyEl = el('story'), greetEl = el('greet'), l1 = el('l1'), l2 = el('l2'), hws = el('hws'), cjk = el('cjk'), foot = el('foot');
+function project(x, y) { tmp.set(x, y, 0).project(camera); return [(tmp.x * .5 + .5) * W, (-tmp.y * .5 + .5) * H]; }
+const fadeInOut = (t, a, b, c, d) => easeOutCubic(norm(t, a, b)) * (1 - easeInOutCubic(norm(t, c, d)));
+
+function update(t) {
+  // Camera: wide on the night → closer for the flip → ease back and down to reveal the greeting
+  let dist;
+  if (t < T.flip0) dist = lerp(1.5, 1.08, easeInOutCubic(norm(t, 0, T.flip0)));
+  else if (t < T.flip1 + .1) dist = lerp(1.08, .96, easeInOutCubic(norm(t, T.flip0, T.flip1 + .1)));
+  else dist = lerp(.96, 1.0, easeOutQuad(norm(t, T.flip1 + .1, T.end)));
+  const kI = t - T.flip1; if (kI > 0) dist *= 1 + .01 * Math.exp(-kI * 6) * Math.sin(kI * 26);
+  dist *= D;
+  const az = lerp(-.32, 0, easeOutCubic(norm(t, 0, 8))), elv = lerp(.14, .02, easeOutCubic(norm(t, 0, 8)));
+  const ty = lerp(0, TY_END, easeInOutCubic(norm(t, T.pan0, T.pan1)));
+  camera.position.set(Math.sin(az) * Math.cos(elv) * dist, ty + Math.sin(elv) * dist, Math.cos(az) * Math.cos(elv) * dist);
+  camera.lookAt(0, ty, 0); camera.updateMatrixWorld();
+
+  // The flip: anticipation (sink + tip back) → turn π about the pinch, with a 3D tilt → damped settle
+  const a = easeOutCubic(norm(t, T.antic, T.flip0));
+  const f = easeInOutQuart(norm(t, T.flip0, T.flip1));
+  let rz = -.16 * a * (1 - f) + Math.PI * f, ry = .38 * Math.sin(Math.PI * f), sc = 1 - .04 * a * (1 - f), py = -.05 * a * (1 - f);
+  if (kI > 0) { const w = Math.exp(-kI * 6.5) * Math.sin(kI * 30); rz += .05 * w; sc += .025 * w; }
+  mark.rotation.set(0, ry, rz); mark.scale.setScalar(sc); mark.position.y = py;
+  // Colour hand-over mid-turn, so the mark lands in its approved colourway (paper on top, accent below)
+  const hand = easeInOutCubic(norm(f, .3, .7));
+  matA.color.copy(C.paper).lerp(C.accent, hand); matA.emissive.copy(matA.color);
+  matB.color.copy(C.accent).lerp(C.paper, hand); matB.emissive.copy(matB.color);
+
+  // Light: cold and low on the longest night; warm-white and fuller once it returns
+  const night = easeInOutCubic(norm(t, 0, 1.6)), ret = easeInOutCubic(norm(t, T.flip1 - .1, T.flip1 + 1.4));
+  key.intensity = (1.1 + 1.6 * ret) * night; key.color.copy(C.cool).lerp(C.white, ret);
+  rim.intensity = (.8 + .7 * ret) * night;
+  matA.emissiveIntensity = .08 + .05 * ret; matB.emissiveIntensity = .08 + .06 * ret;
+  const drain = norm(t, .2, T.antic);                       // the lower triangle has slowly filled during the night
+  (hand < .5 ? matB : matA).emissiveIntensity += .2 * drain * (1 - ret) + .3 * ret * easeInOutCubic(norm(t, T.pour0, 8.5));
+  dawn.material.uniforms.uDawn.value = .3 * ret + .04 * ret * Math.sin(t * .6);
+  stars.material.uniforms.uT.value = t; stars.material.uniforms.uOp.value = night * (1 - .4 * ret);
+
+  // Impact at the pinch when it lands
+  if (kI > 0) { const fl = Math.exp(-kI * 3.6);
+    glow.material.opacity = Math.min(1, .8 * fl + .14 * ret); glow.scale.setScalar(.15 + .7 * easeOutExpo(Math.min(kI / .4, 1)) * fl + .22 * ret);
+    glow.material.color.copy(C.white).lerp(C.accentLight, clamp01(kI * 1.5));
+    const r = norm(kI, 0, 1); ring.scale.setScalar(.05 + 1.6 * easeOutExpo(r)); ring.material.opacity = r < 1 ? .6 * (1 - r) : 0;
+    pinchLight.intensity = 2.6 * fl + .8 * ret; bloom.strength = .15 + .55 * fl;
+  } else { const lastGlow = .12 * (1 - drain); glow.material.opacity = lastGlow; glow.scale.setScalar(.2); glow.material.color.copy(C.accentLight);
+    ring.material.opacity = 0; pinchLight.intensity = .5 * (1 - drain); bloom.strength = .15; }
+
+  // Grains
+  for (let i = 0; i < N; i++) { const g = grains[i], u = (t - g.s) / g.life; let x = 0, y = 0, al = 0, col = C.accent;
+    if (u > 0 && u < 1) {
+      if (u < .45) { const e = (u / .45) ** 2; x = lerp(g.x0, 0, e); y = lerp(g.y0, 0, e); col = C.accent; }
+      else { const e = easeOutCubic((u - .45) / .55); x = g.xb * e; y = g.yb * e; col = g.bright ? C.white : C.accentLight; }
+      al = Math.min(1, u / .1) * Math.min(1, (1 - u) / .25) * (g.bright ? .95 : .75);
+    }
+    gPos[i*3] = x; gPos[i*3+1] = y; gPos[i*3+2] = .1; gCol[i*3] = col.r; gCol[i*3+1] = col.g; gCol[i*3+2] = col.b; gA[i] = al; gS[i] = g.sz * (g.bright ? 1.1 : .9); }
+  for (const k of ['position', 'aColor', 'aAlpha', 'aSize']) gGeo.attributes[k].needsUpdate = true;
+
+  // Focus: soft while far and moving, sharp for the flip
+  bokeh.uniforms.focus.value = camera.position.distanceTo(tmp.set(0, 0, 0));
+  bokeh.uniforms.aperture.value = lerp(.004, .0004, easeInOutCubic(norm(t, .2, 3)));
+
+  // Type, locked to the projected mark
+  const [mx, mTop] = project(0, .92), [, mBot] = project(0, -.92), mh = mBot - mTop, u = mh / 100;
+  for (const e of [storyEl, greetEl]) { e.style.setProperty('--u', u + 'px'); e.style.transform = `translate(${mx - W / 2}px, ${mBot + mh * .2}px)`; }
+  const o1 = fadeInOut(t, T.l1, T.l1 + .9, 3.2, 3.75), o2 = fadeInOut(t, T.l2, T.l2 + .9, 5.95, 6.35);
+  l1.style.opacity = o1; l1.style.transform = `translateY(${(1 - easeOutCubic(norm(t, T.l1, T.l1 + .9))) * 4 * u}px)`;
+  l2.style.opacity = o2; l2.style.transform = `translateY(${(1 - easeOutCubic(norm(t, T.l2, T.l2 + .9))) * 4 * u}px)`;
+  const g1 = easeOutCubic(norm(t, T.greet, T.greet + .9)), g2 = easeOutCubic(norm(t, T.cjk, T.cjk + .9));
+  hws.style.opacity = g1; hws.style.transform = `translateY(${(1 - g1) * 5 * u}px)`;
+  cjk.style.opacity = g2; cjk.style.letterSpacing = lerp(.7, .32, easeOutQuart(norm(t, T.cjk, T.cjk + 1.3))) + 'em';
+  cjk.style.marginRight = '-' + cjk.style.letterSpacing;
+  const fo = easeOutCubic(norm(t, T.foot, T.foot + 1)); foot.style.opacity = fo; foot.style.transform = `translateY(${(1 - fo) * 10}px)`;
+}
+
+/* ───────────────────────── Sound ───────────────────────── */
+const mf = m => 440 * Math.pow(2, (m - 69) / 12);
+function buildAudio(ctx, dest, t0) {
+  const R = mulberry32(12);
+  const master = ctx.createGain(); master.gain.value = .75;
+  const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 3; master.connect(comp).connect(dest);
+  const sr = ctx.sampleRate;
+  const noise = ctx.createBuffer(1, sr * 2, sr); { const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = R() * 2 - 1; }
+  const ir = ctx.createBuffer(2, sr * 3, sr);
+  for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = (R() * 2 - 1) * Math.pow(1 - i / d.length, 3); }
+  const verb = ctx.createConvolver(); verb.buffer = ir; const wet = ctx.createGain(); wet.gain.value = .4; verb.connect(wet).connect(master);
+  const at = s => t0 + s;
+  const env = (p, pts) => { p.setValueAtTime(pts[0][1], at(pts[0][0])); for (const [s, v, e] of pts.slice(1)) e ? p.exponentialRampToValueAtTime(v, at(s)) : p.linearRampToValueAtTime(v, at(s)); };
+  const out = (node, dry = 1, send = 0, pan = 0) => { const p = ctx.createStereoPanner(); p.pan.value = pan; node.connect(p);
+    if (dry) { const g = ctx.createGain(); g.gain.value = dry; p.connect(g).connect(master); }
+    if (send) { const g = ctx.createGain(); g.gain.value = send; p.connect(g).connect(verb); } return p; };
+  const noiseSrc = (s, dur) => { const n = ctx.createBufferSource(); n.buffer = noise; n.loop = true; n.start(at(s), R() * 1.5); n.stop(at(s + dur)); return n; };
+  const osc = (type, f, s, dur) => { const o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, at(s)); o.start(at(s)); o.stop(at(s + dur)); return o; };
+  const bell = (s, m, v, pan = 0, send = .9) => { const g = ctx.createGain(); env(g.gain, [[s, .0001], [s + .008, v, 1], [s + 2.6, .0001, 1]]);
+    osc('sine', mf(m), s, 2.7).connect(g); const o2 = osc('sine', mf(m) * 2.76, s, .6), g2 = ctx.createGain();
+    env(g2.gain, [[s, .0001], [s + .005, v * .2, 1], [s + .5, .0001, 1]]); o2.connect(g2).connect(g); out(g, .6, send, pan); };
+
+  // Night drone: cold, low; dips to near-silence at the stillest moment, then opens up
+  { const g = ctx.createGain(), lp = ctx.createBiquadFilter(); lp.type = 'lowpass';
+    env(lp.frequency, [[0, 300], [T.antic, 220], [T.flip1, 500], [7, 900]]);
+    for (const [ty, f] of [['sine', 55], ['triangle', 82.41], ['sine', 110.5]]) osc(ty, f, 0, T.end + .5).connect(g);
+    env(g.gain, [[0, .0001], [1.5, .1, 1], [3.4, .07], [T.antic + .1, .025], [T.flip1, .09], [8.5, .08], [T.end + .4, .0001, 1]]);
+    g.connect(lp); out(lp, 1, .15); }
+
+  // Night ticks: one per grain landing, thinning out like a slowing clock
+  grains.forEach(g => { if (g.bright) return; const s = g.s + g.life * .45; if (R() > .5) return;
+    const n = noiseSrc(s, .02), f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 5200 + R() * 3000; f.Q.value = 6;
+    const gg = ctx.createGain(); env(gg.gain, [[s, .03 + R() * .02], [s + .012, .0001, 1]]); n.connect(f).connect(gg); out(gg, 1, .5, R() * 1.2 - .6); });
+  // "The longest night." a low, sparse bell
+  bell(T.l1, 57, .05, -.2);
+
+  // Anticipation: air drawn in, then the turn itself sweeps across the stereo field
+  { const n = noiseSrc(T.antic - .1, .5), hp = ctx.createBiquadFilter(); hp.type = 'highpass'; env(hp.frequency, [[T.antic - .1, 400], [T.flip0, 2500, 1]]);
+    const g = ctx.createGain(); env(g.gain, [[T.antic - .1, .0001], [T.flip0, .045, 1], [T.flip0 + .05, .0001, 1]]); n.connect(hp).connect(g); out(g, 1, .2); }
+  { const n = noiseSrc(T.flip0, .9), bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = .9;
+    env(bp.frequency, [[T.flip0, 300], [T.flip0 + .4, 1800, 1], [T.flip1, 500, 1]]);
+    const g = ctx.createGain(); env(g.gain, [[T.flip0, .0001], [T.flip0 + .35, .08, 1], [T.flip1, .0001, 1]]); n.connect(bp).connect(g);
+    const p = out(g, 1, .35, -.7); p.pan.linearRampToValueAtTime(.7, at(T.flip1)); }
+  // Landing: sub thump + click + glassy shimmer
+  { const s = T.flip1, k = osc('sine', 150, s, .8); k.frequency.exponentialRampToValueAtTime(38, at(s + .28));
+    const kg = ctx.createGain(); env(kg.gain, [[s, .85], [s + .6, .0001, 1]]); k.connect(kg); out(kg, 1, .1);
+    const c = noiseSrc(s, .05), hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 3200;
+    const cg = ctx.createGain(); env(cg.gain, [[s, .28], [s + .04, .0001, 1]]); c.connect(hp).connect(cg); out(cg, 1, .4);
+    for (const [f, v] of [[1318.5, .045], [1760, .03], [2637, .02]]) { const o = osc('triangle', f, s, 3); const g = ctx.createGain();
+      env(g.gain, [[s, v], [s + 2.8, .0001, 1]]); o.connect(g); out(g, .4, 1); } }
+
+  // The light returns: a soft pour + a warm A-major pad swelling with the dawn
+  { const n = noiseSrc(T.pour0, 5), bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 5000; bp.Q.value = 2;
+    const g = ctx.createGain(); env(g.gain, [[T.pour0, .0001], [T.pour0 + .6, .013, 1], [9.2, .01], [T.end + .2, .0001, 1]]); n.connect(bp).connect(g); out(g, 1, .3);
+    const pg = ctx.createGain(), lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1800;
+    for (const m of [57, 61, 64, 69]) { osc('sine', mf(m), T.flip1, 6).connect(pg); osc('triangle', mf(m) * 1.003, T.flip1, 6).connect(pg); }
+    env(pg.gain, [[T.flip1, .0001], [6.4, .02, 1], [8.8, .017], [T.end + .4, .0001, 1]]); pg.connect(lp); out(lp, .7, .8); }
+  bell(T.l2, 64, .05, .2);
+  // Greeting: a rising arpeggio; sign-off: a resolving chime
+  [57, 61, 64, 69, 73, 76].forEach((m, i) => bell(T.greet + i * .09, m, .05, -.4 + i * .16));
+  [[81, .035], [88, .02]].forEach(([m, v]) => bell(T.foot + .1, m, v, 0, 1));
+  return master;
+}
+
+function wavFromBuffer(buf) {
+  const n = buf.length, ch = buf.numberOfChannels, sr = buf.sampleRate, o = new DataView(new ArrayBuffer(44 + n * ch * 2));
+  const ws = (p, s) => { for (let i = 0; i < s.length; i++) o.setUint8(p + i, s.charCodeAt(i)); };
+  ws(0, 'RIFF'); o.setUint32(4, 36 + n * ch * 2, true); ws(8, 'WAVE'); ws(12, 'fmt '); o.setUint32(16, 16, true);
+  o.setUint16(20, 1, true); o.setUint16(22, ch, true); o.setUint32(24, sr, true); o.setUint32(28, sr * ch * 2, true);
+  o.setUint16(32, ch * 2, true); o.setUint16(34, 16, true); ws(36, 'data'); o.setUint32(40, n * ch * 2, true);
+  const d = [...Array(ch)].map((_, c) => buf.getChannelData(c)); let p = 44;
+  for (let i = 0; i < n; i++) for (let c = 0; c < ch; c++) { const v = Math.max(-1, Math.min(1, d[c][i])); o.setInt16(p, v < 0 ? v * 0x8000 : v * 0x7FFF, true); p += 2; }
+  return new Uint8Array(o.buffer);
+}
+
+/* ───────────────────────── Playback ───────────────────────── */
+let actx = null, master = null, t0 = 0, perf0 = 0, running = false;
+const now = () => actx ? actx.currentTime - t0 : (performance.now() - perf0) / 1000;
+function roll() {
+  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch { actx = null; }
+  if (master) master.disconnect();
+  if (actx) { t0 = actx.currentTime + .08; master = buildAudio(actx, actx.destination, t0); } else perf0 = performance.now();
+  running = true; el('hint').style.opacity = 0;
+}
+function loop() {
+  requestAnimationFrame(loop);
+  const t = running ? Math.max(0, now()) : 0;
+  if (running && t > T.end + .6) { if (LOOP) roll(); else el('hint').style.opacity = RECORD ? 0 : 1; }
+  update(Math.min(t, T.end)); composer.render();
+}
+
+await Promise.all([document.fonts.load('700 40px Sora'), document.fonts.load('500 20px "JetBrains Mono"'), document.fonts.load('600 40px "Noto Sans SC"', '冬至快乐')]);
+await document.fonts.ready;
+if (FRAMES) {
+  window.__film = { duration: T.end, size: [W, H],
+    renderAt(t) { update(t); composer.render(); return true; },
+    async renderAudio() { const sr = 48000, oc = new OfflineAudioContext(2, Math.ceil(sr * (T.end + .2)), sr);
+      buildAudio(oc, oc.destination, 0); const bytes = wavFromBuffer(await oc.startRendering()); let s = '';
+      for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s); } };
+  update(0); composer.render(); window.__filmReady = true;
+} else {
+  const ov = el('overlay');
+  ov.addEventListener('click', () => { ov.style.opacity = 0; setTimeout(() => ov.remove(), 500); roll(); }, { once: true });
+  addEventListener('keydown', e => {
+    if (e.key === 'r' || e.key === 'R') { if (!el('overlay')) roll(); }
+    if (e.key === 'f' || e.key === 'F') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  });
+  loop();
+}
+</script>
+</body>
+</html>
