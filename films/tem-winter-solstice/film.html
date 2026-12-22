@@ -219,31 +219,40 @@ const LIQ = { u: .585, v: .2975, ru: .28, rv: .1015 };   // matcha surface, meas
 const LW = 2.4, LH = LW * 959 / 1100;                   // logo plane size (world units)
 const toW = (u, v) => [(u - .5) * LW, (.5 - v) * LH];
 const [LCX, LCY] = toW(LIQ.u, LIQ.v), LRX = LIQ.ru * LW, LRY = LIQ.rv * LH;
-const bank = add(new THREE.Mesh(new THREE.PlaneGeometry(60, 12), new THREE.ShaderMaterial({
-  transparent: true, depthWrite: false, uniforms: { uWarm: { value: 0 } },
-  vertexShader: worldVS,
-  fragmentShader: NOISE + `varying vec3 vW; uniform float uWarm;
-    void main(){ float h = -.8 - .045 * vW.x * vW.x + .05 * (fbm(vec2(vW.x * .8, 2.)) - .5);
-      float a = smoothstep(h + .012, h - .012, vW.y); if (a < .003) discard;
+const bankFrag = (drift) => NOISE + `varying vec3 vW; uniform float uWarm;
+    void main(){ float h = -.36 - .03 * vW.x * vW.x + .05 * (fbm(vec2(vW.x * .8, 2.)) - .5);
+      ${drift ? `float hd = -.765 + .012 * sin(vW.x * 9.) + .02 * (fbm(vec2(vW.x * 4., 5.)) - .5);
+      float a = smoothstep(hd + .01, hd - .01, vW.y) * smoothstep(1.75, 1.15, abs(vW.x - .05));`
+              : `float a = smoothstep(h + .012, h - .012, vW.y);`}
+      if (a < .003) discard;
       float dn = clamp((h - vW.y) / 2.2, 0., 1.);
       vec3 c = mix(vec3(.36,.43,.45), vec3(.11,.16,.16), dn) * (.95 + .08 * fbm(vW.xy * 3.));
-      float w = exp(-dot((vW.xy - vec2(.1, -.95)) * vec2(.8, 1.4), (vW.xy - vec2(.1, -.95)) * vec2(.8, 1.4)) * .9) * uWarm;
+      vec2 q = (vW.xy - vec2(.1, -.85)) * vec2(.8, 1.4);
+      float w = exp(-dot(q, q) * .9) * uWarm;
       c = mix(c, vec3(.98, .88, .74), w * .7);
-      gl_FragColor = vec4(c, a); }`
-})));
-bank.position.set(0, -6.5, -0.4);
+      gl_FragColor = vec4(c, a); }`;
+/* Snow bank: the ridge sits well above the fox's base, so the fox rests ON the snow, not on the skyline */
+const bank = add(new THREE.Mesh(new THREE.PlaneGeometry(60, 12), new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, uniforms: { uWarm: { value: 0 } }, vertexShader: worldVS, fragmentShader: bankFrag(false) })));
+bank.position.set(0, -5.8, -0.4);
 
 /* Lamp: the key light. A warm halo behind the fox and chawan, the brightest thing on screen. */
 const lamp = add(new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(1.25, .95, .6), transparent: true,
   depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 })));
 lamp.position.set(0.15, 0.05, -0.3); lamp.scale.set(3.6, 3.0, 1);
 const shadow = add(new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0x0a1a10, transparent: true, depthWrite: false, opacity: 0 })));
-shadow.position.set(0.05, -0.86, -0.2); shadow.scale.set(2.6, 0.32, 1);
+shadow.position.set(0.05, -0.79, -0.2); shadow.scale.set(2.5, 0.42, 1);
+const contact = add(new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0x06120a, transparent: true, depthWrite: false, opacity: 0 })));
+contact.position.set(0.05, -0.775, -0.19); contact.scale.set(1.9, 0.13, 1);
 
 /* The fox + chawan: the real brand artwork, untouched */
 const logoTex = new THREE.TextureLoader().load(LOGO); logoTex.colorSpace = THREE.SRGBColorSpace; logoTex.anisotropy = 4;
 const logoMat = new THREE.MeshBasicMaterial({ map: logoTex, transparent: true, depthWrite: false, color: 0xffffff });
 const logo = add(new THREE.Mesh(new THREE.PlaneGeometry(LW, LH), logoMat));
+/* A soft drift in front of the fox's base, so it is nestled into the snow (same shading as the bank, so it blends) */
+const drift = add(new THREE.Mesh(new THREE.PlaneGeometry(6, 3), new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, uniforms: { uWarm: { value: 0 } }, vertexShader: worldVS, fragmentShader: bankFrag(true) })));
+drift.position.set(0, -2.2, 0.06);
 
 /* Tang yuan: drawn in the logo's own crayon style (dark green wobbly outline) so they belong in the art */
 function ballTex(fill, cut, seed) {
@@ -362,8 +371,8 @@ function update(t) {
   const L = norm(t, T.lamp0, T.lamp1);
   const flick = L <= 0 ? 0 : L < .18 ? easeOutQuad(L / .18) * .55 : L < .3 ? .55 - (L - .18) / .12 * .35 : .2 + .8 * easeOutCubic((L - .3) / .7);
   lamp.material.opacity = .42 * flick + .03 * Math.sin(t * 2.3) * flick;
-  bank.material.uniforms.uWarm.value = flick;
-  shadow.material.opacity = .45 * flick;
+  bank.material.uniforms.uWarm.value = drift.material.uniforms.uWarm.value = flick;
+  shadow.material.opacity = .25 + .3 * flick; contact.material.opacity = .45 + .35 * flick;
   const night = new THREE.Color(.42, .5, .56), day = new THREE.Color(1, 1, 1);
   logoMat.color.copy(night).lerp(day, flick);
   windows.forEach((w, i) => w.material.opacity = easeOutCubic(norm(t, .5 + i * .35, 1.4 + i * .35)) * (.85 + .15 * Math.sin(t * 3 + i)));
