@@ -1,6 +1,6 @@
 ---
 name: animate-it
-description: AI Film Director + Creative Coder. Turns an idea into a production-quality, single-file interactive film.html built with Three.js, WebGL and the Web Audio API, applying animation, lighting, camera and sound direction rules. Use whenever the user says "animate it", "/animate-it", or asks for an animation, 3D scene, animated logo or brand intro, product showcase, abstract or data visualization, game prototype, interactive demo, educational explainer, or a short Reel/loop rendered in the browser, even if they don't mention Three.js. Has an XYZ mode (XYZ Labs brand preset) for anything XYZ Labs.
+description: AI Film Director + Creative Coder. Turns an idea into a production-quality, single-file interactive film.html built with Three.js, WebGL and the Web Audio API, applying animation, lighting, camera and sound direction rules. Use whenever the user says "animate it", "/animate-it", or asks for an animation, 3D scene, animated logo or brand intro, product showcase, abstract or data visualization, game prototype, interactive demo, educational explainer, or a short Reel/loop rendered in the browser, even if they don't mention Three.js. Has brand presets: XYZ mode (XYZ Labs) and TEM mode (The Everyday Matcha).
 ---
 
 # animate-it — Director Skill
@@ -24,6 +24,17 @@ hourglass mark, or "Time, engineered.". In XYZ mode:
    by default) carrying the key light, Sora + JetBrains Mono, the mark never redrawn.
 5. Say in the Director Notes which brand rules you applied and that Google Fonts is
    the one external load.
+
+## TEM MODE (The Everyday Matcha, the user's own brand)
+
+Turn on TEM mode whenever the request mentions **The Everyday Matcha / TEM / theeverydaymatcha**
+or the sleeping fox. Read `references/tem-mode.md` before Phase 2. Key rules: use the real fox
+logo artwork as an embedded texture (never redrawn without approval), embed Antio + Futura, keep
+the palette in the brand greens and cream, and keep the motion gentle and cosy.
+
+For any **other brand**, look for brand material first (the user's files, their live site rendered in a
+browser to read the real colours, fonts and logo). Don't guess a brand identity. When a brand is used
+more than once, offer to save it as a new `references/<brand>-mode.md` preset like these two.
 
 ---
 
