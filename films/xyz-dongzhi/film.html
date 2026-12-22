@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XYZ Labs · Happy Dongzhi · 团团圆圆</title>
+<!-- XYZ mode: Google Fonts (Sora, JetBrains Mono, and a small Noto Sans SC subset) is the one external load besides Three.js -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&family=Sora:wght@600;700&display=block" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@600&text=%E5%86%AC%E8%87%B3%E5%BF%AB%E4%B9%90%E5%9B%A2%E5%9C%86%C2%B7&display=block" rel="stylesheet">
+<style>
+  :root {
+    --ink: #0B0B0F; --paper: #FAFAFB; --g400: #9A9AA3; --g300: #C3C3CA; --accent: #545FEC;
+    --sora: Sora, "Century Gothic", system-ui, sans-serif;
+    --mono: "JetBrains Mono", Consolas, ui-monospace, monospace;
+    --cjk: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  html, body { margin: 0; height: 100%; background: var(--ink); overflow: hidden; }
+  #stage { position: absolute; left: 50%; top: 50%; overflow: hidden; background: var(--ink); transform-origin: 50% 50%; }
+  #stage canvas { display: block; width: 100%; height: 100%; }
+  #vignette { position: absolute; inset: 0; pointer-events: none;
+              background: radial-gradient(ellipse at 50% 45%, transparent 48%, rgba(0,0,0,.62) 100%); }
+  #copy { position: absolute; left: 0; top: 0; width: 100%; text-align: center; pointer-events: none; --u: 4px; --k: 1; }
+  #wish { font-family: var(--sora); font-weight: 600; font-size: calc(var(--u) * 10.5 * var(--k)); letter-spacing: -0.02em;
+          color: var(--g300); line-height: 1.3; opacity: 0; white-space: nowrap; }
+  #hd { margin-top: calc(var(--u) * 7 * var(--k)); font-family: var(--sora); font-weight: 700; font-size: calc(var(--u) * 18 * var(--k));
+        letter-spacing: -0.03em; color: var(--paper); line-height: 1.05; opacity: 0; white-space: nowrap; }
+  #cjk { margin-top: calc(var(--u) * 3.6 * var(--k)); font-family: var(--cjk); font-weight: 600; font-size: calc(var(--u) * 11 * var(--k));
+         letter-spacing: .3em; margin-right: -.3em; color: var(--g400); line-height: 1; opacity: 0; white-space: nowrap; }
+  #foot { position: absolute; left: 0; right: 0; bottom: 6%; text-align: center; pointer-events: none; opacity: 0; --v: 4px; }
+  #wordmark { display: inline-flex; align-items: baseline; gap: calc(var(--v) * 1.1); }
+  #xyz { font-family: var(--sora); font-weight: 700; font-size: calc(var(--v) * 5.4); letter-spacing: -0.03em; color: var(--paper); line-height: 1; }
+  #xyz b { color: var(--accent); font-weight: 700; }
+  #labs { font-family: var(--mono); font-weight: 500; font-size: calc(var(--v) * 1.75); text-transform: uppercase;
+          color: var(--g400); letter-spacing: .42em; margin-right: -.42em; line-height: 1; }
+  #tagline { margin-top: calc(var(--v) * 1.6); font-family: var(--mono); font-weight: 500; font-size: calc(var(--v) * 1.5);
+             text-transform: uppercase; letter-spacing: .3em; margin-right: -.3em; color: var(--g400); }
+  #overlay { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+             gap: 22px; background: var(--ink); color: var(--g400); font-family: var(--mono); font-size: 12px;
+             letter-spacing: .24em; text-transform: uppercase; cursor: pointer; z-index: 10; transition: opacity .5s; }
+  #overlay svg { width: 44px; }
+  #overlay button { font: 600 15px var(--sora); letter-spacing: -0.01em; text-transform: none; color: var(--ink);
+                    background: var(--paper); border: 0; border-radius: 14px; padding: 14px 26px; cursor: pointer; }
+  #hint { position: fixed; bottom: 18px; left: 0; right: 0; text-align: center; color: #6E6E78;
+          font: 500 11px var(--mono); letter-spacing: .24em; text-transform: uppercase; opacity: 0; transition: opacity .6s; z-index: 5; pointer-events: none; }
+  body.frames #overlay, body.frames #hint { display: none; }
+</style>
+<script type="importmap">
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<div id="stage">
+  <div id="vignette"></div>
+  <div id="copy">
+    <div id="wish">Wishing you a full table<br>and a full year ahead.</div>
+    <div id="hd">Happy Dongzhi</div>
+    <div id="cjk">冬至快乐 · 团团圆圆</div>
+  </div>
+  <div id="foot">
+    <div id="wordmark"><span id="xyz"><b>X</b>YZ</span><span id="labs">Labs</span></div>
+    <div id="tagline">Time, engineered.</div>
+  </div>
+</div>
+<div id="overlay">
+  <svg viewBox="0 0 100 120"><polygon points="8,14 92,14 50,60" fill="#FAFAFB"/><polygon points="8,106 92,106 50,60" fill="#545FEC"/></svg>
+  <div>XYZ Labs · Happy Dongzhi</div>
+  <button id="roll">Roll it &nbsp;▶&nbsp; (sound on)</button>
+</div>
+<div id="hint">R replay · F fullscreen</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+/* ───────────────────────── Timeline (seconds): "团团圆圆 · Together, in full" ─────────────────────────
+   0.0  the mark in the dark; the key light rises; grains of light pour through the pinch and fill the lower triangle
+   3.55 ANTICIPATION: the filled grains draw in, gathering themselves
+   3.8  they lift out and swirl down, converging into ONE glowing tang yuan (camera follows down, closer)
+   5.0  it is whole: a soft squash and settle
+   5.35 it widens (anticipation) and splits into four equal tang yuan
+   5.95 one after another they drop into the bowl: plop, ripple, bob (follow-through)
+   6.6  "Wishing you a full table and a full year ahead."  (camera eases back to the full picture)
+   7.1  the four drift closer together in the bowl
+   7.5  "Happy Dongzhi · 冬至快乐 · 团团圆圆"; 8.5 wordmark + "Time, engineered."; calm hold to 11s */
+const T = { pour0: 0.6, pour1: 3.0, antic: 3.55, gather: 3.8, whole: 5.0, split: 5.35, drop0: 5.95, wish: 6.6, nudge0: 7.1, nudge1: 7.9,
+            hd: 7.5, cjk: 7.95, foot: 8.5, down0: 3.5, down1: 5.2, back0: 6.0, back1: 7.6, end: 11.0 };
+
+const params = new URLSearchParams(location.search);
+const FRAMES = params.has('frames');
+const RECORD = FRAMES ? params.get('frames') : params.get('record');
+const LOOP = params.has('loop');
+if (FRAMES) document.body.classList.add('frames');
+
+/* ───────────────────────── Easing ───────────────────────── */
+const clamp01 = x => Math.min(1, Math.max(0, x));
+const norm = (t, a, b) => clamp01((t - a) / (b - a));
+const lerp = (a, b, k) => a + (b - a) * k;
+const easeOutQuad = k => 1 - (1 - k) * (1 - k);
+const easeOutCubic = k => 1 - Math.pow(1 - k, 3);
+const easeOutQuart = k => 1 - Math.pow(1 - k, 4);
+const easeInOutCubic = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+const easeInOutSine = k => -(Math.cos(Math.PI * k) - 1) / 2;
+function mulberry32(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+/* ───────────────────────── Brand ───────────────────────── */
+const C = { ink: new THREE.Color('#0B0B0F'), paper: new THREE.Color('#FAFAFB'), mist: new THREE.Color('#C3C3CA'),
+            accent: new THREE.Color('#545FEC'), accentLight: new THREE.Color('#B9BDFF'), white: new THREE.Color('#FFFFFF'),
+            warm: new THREE.Color('#FFE6CC') };
+
+/* ───────────────────────── Renderer ───────────────────────── */
+const stage = document.getElementById('stage');
+const SIZES = { reel: [1080, 1920], landscape: [1920, 1080], square: [1080, 1080] };
+let W, H;
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: FRAMES });
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.NeutralToneMapping;
+stage.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = C.ink.clone();
+scene.fog = new THREE.FogExp2(C.ink, 0.024);
+const FOV = 30;
+const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 100);
+
+/* Lighting: one key that starts on the mark and follows the light down to the family; a rim; a soft warm fill on the tang yuan */
+scene.add(new THREE.HemisphereLight(0x8f98c8, 0x0b0b0f, 0.22));
+const key = new THREE.SpotLight(0xffffff, 0, 0, 0.5, 0.8, 0);
+key.position.set(-3.2, 4.2, 7); scene.add(key, key.target);
+const rim = new THREE.DirectionalLight(C.mist, 0); rim.position.set(2.5, 2, -4); scene.add(rim);
+const warmFill = new THREE.PointLight(C.warm, 0, 6, 1.2); warmFill.position.set(0, -1.6, 1.8); scene.add(warmFill);
+
+/* Faint stars and a low Indigo glow that rises as the family forms */
+{ const r = mulberry32(5), n = 380, p = new Float32Array(n * 3), ph = new Float32Array(n);
+  for (let i = 0; i < n; i++) { p[i*3] = (r()*2-1) * 16; p[i*3+1] = (r()*2-1) * 16 - 1; p[i*3+2] = -6 - r() * 2; ph[i] = r() * 6.28; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('aPh', new THREE.BufferAttribute(ph, 1));
+  var stars = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false,
+    uniforms: { uT: { value: 0 }, uPR: { value: 1 }, uOp: { value: 0 } },
+    vertexShader: `attribute float aPh; uniform float uT, uPR; varying float vA;
+      void main(){ vA = .4 + .6 * (.5 + .5 * sin(uT * (1.1 + fract(aPh) * 1.9) + aPh)); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+        gl_PointSize = (1.6 + 2. * fract(aPh * 7.)) * uPR; }`,
+    fragmentShader: `varying float vA; uniform float uOp; void main(){ float d = length(gl_PointCoord - .5);
+      gl_FragColor = vec4(vec3(.92, .94, 1.), smoothstep(.5, 0., d) * vA * uOp); }` }));
+  scene.add(stars); }
+const glowBg = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.ShaderMaterial({ transparent: true, depthWrite: false,
+  blending: THREE.AdditiveBlending, uniforms: { uA: { value: 0 }, uCol: { value: C.accent.clone() } },
+  vertexShader: `varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+  fragmentShader: `varying vec3 vW; uniform float uA; uniform vec3 uCol;
+    void main(){ float d = length(vec2(vW.x * .5, vW.y + 3.)); gl_FragColor = vec4(uCol * exp(-d * .7) * uA, 1.); }` }));
+glowBg.position.z = -5; scene.add(glowBg);
+
+/* The mark: exact SVG geometry, pinch at the origin, no bevel, upright and still */
+function triGeo(s) { const sh = new THREE.Shape(); sh.moveTo(-0.84, s * 0.92); sh.lineTo(0.84, s * 0.92); sh.lineTo(0, 0); sh.closePath();
+  const g = new THREE.ExtrudeGeometry(sh, { depth: 0.07, bevelEnabled: false }); g.translate(0, 0, -0.035); return g; }
+const topMat = new THREE.MeshStandardMaterial({ color: C.paper, roughness: .38, emissive: C.paper, emissiveIntensity: .1 });
+const botMat = new THREE.MeshStandardMaterial({ color: C.accent, roughness: .32, emissive: C.accent, emissiveIntensity: .1 });
+scene.add(new THREE.Mesh(triGeo(1), topMat), new THREE.Mesh(triGeo(-1), botMat));
+
+/* The bowl: simple porcelain. Paper outside, Ink inside (so the tang yuan read), a thin Indigo rim. */
+const GROUND = -2.5, BZ = 0.3, SOUPY = GROUND + 0.44, TR = 0.19;
+const O1 = new THREE.Vector3(0, GROUND + 1.15, BZ);
+const v2 = a => a.map(([x, y]) => new THREE.Vector2(x, y));
+const bowl = new THREE.Group(); bowl.position.set(0, GROUND, BZ); scene.add(bowl);
+const bowlOut = new THREE.Mesh(new THREE.LatheGeometry(v2([[0, 0], [.38, 0], [.41, .05], [.56, .12], [.78, .28], [.91, .45], [.95, .56]]), 96),
+  new THREE.MeshStandardMaterial({ color: C.paper, roughness: .28, side: THREE.DoubleSide, emissive: C.paper, emissiveIntensity: .03 }));
+const bowlIn = new THREE.Mesh(new THREE.LatheGeometry(v2([[.92, .56], [.87, .45], [.74, .31], [.5, .19], [0, .16]]), 96),
+  new THREE.MeshStandardMaterial({ color: new THREE.Color('#1E1E25'), roughness: .35, side: THREE.DoubleSide }));
+const rimRing = new THREE.Mesh(new THREE.TorusGeometry(.935, .017, 12, 160),
+  new THREE.MeshStandardMaterial({ color: C.accent, emissive: C.accent, emissiveIntensity: .45, roughness: .4 }));
+rimRing.rotation.x = Math.PI / 2; rimRing.position.y = .56;
+const soup = new THREE.Mesh(new THREE.CircleGeometry(.87, 96), new THREE.MeshStandardMaterial({ color: new THREE.Color('#2A2A33'), roughness: .12, metalness: .15 }));
+soup.rotation.x = -Math.PI / 2; soup.position.y = .44;
+bowl.add(bowlOut, bowlIn, rimRing, soup);
+
+/* Tang yuan: four equal, Paper white, softly glowing */
+const sphere = new THREE.SphereGeometry(1, 48, 32);
+function glowTexture() { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.3, 'rgba(255,255,255,.35)'); r.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = r; g.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
+const glowTex = glowTexture();
+const ballMat = new THREE.MeshStandardMaterial({ color: C.paper, roughness: .55, emissive: C.paper, emissiveIntensity: .16 });
+const mkHalo = () => { const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: C.warm, transparent: true,
+  blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 })); scene.add(h); return h; };
+const orb = new THREE.Mesh(sphere, ballMat); orb.visible = false; scene.add(orb); const orbHalo = mkHalo();
+const AIR = [[-.8, .02], [-.27, .2], [.27, .2], [.8, .02]];          // where each pops to when the orb splits
+const SPOTS = [[-.4, .06], [.02, -.3], [.42, .1], [0, .38]];          // where each floats in the bowl (x, z)
+const balls = SPOTS.map(([sx, sz], i) => ({ sx, sz, ax: AIR[i][0], ay: AIR[i][1], td: T.drop0 + i * .17,
+  mesh: (() => { const m = new THREE.Mesh(sphere, ballMat); m.visible = false; scene.add(m); return m; })(), halo: mkHalo(),
+  ripple: (() => { const r = new THREE.Mesh(new THREE.RingGeometry(.9, 1, 64), new THREE.MeshBasicMaterial({ color: C.paper, transparent: true, depthWrite: false, opacity: 0 }));
+    r.rotation.x = -Math.PI / 2; r.position.y = .445; bowl.add(r); return r; })() }));
+
+/* Grains: pour through the pinch, rest in the lower triangle, then lift and swirl into the first tang yuan */
+const rnd = mulberry32(1222), N = 170, grains = [];
+for (let i = 0; i < N; i++) {
+  const y0 = .14 + .6 * rnd(), yb = -(.18 + .66 * rnd());
+  grains.push({ s: T.pour0 + (T.pour1 - T.pour0) * (i / N) + rnd() * .04, life: .85 + .2 * rnd(),
+    x0: (rnd() * 2 - 1) * y0 * .913 * .85, y0, xb: (rnd() * 2 - 1) * -yb * .913 * .8, yb,
+    G: T.gather + rnd() * .55, tr: 1.0 + rnd() * .3, sw: rnd() < .5 ? -1 : 1, ph: rnd() * 6.28,
+    tx: (rnd() * 2 - 1) * .1, ty: (rnd() * 2 - 1) * .1, sz: .7 + .6 * rnd() });
+}
+const gPos = new Float32Array(N * 3), gCol = new Float32Array(N * 3), gA = new Float32Array(N), gS = new Float32Array(N);
+const gGeo = new THREE.BufferGeometry();
+gGeo.setAttribute('position', new THREE.BufferAttribute(gPos, 3)); gGeo.setAttribute('aColor', new THREE.BufferAttribute(gCol, 3));
+gGeo.setAttribute('aAlpha', new THREE.BufferAttribute(gA, 1)); gGeo.setAttribute('aSize', new THREE.BufferAttribute(gS, 1));
+const gMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uScale: { value: 1 } },
+  vertexShader: `attribute vec3 aColor; attribute float aAlpha; attribute float aSize; uniform float uScale; varying vec3 vC; varying float vA;
+    void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * mv; gl_PointSize = .026 * aSize * uScale / -mv.z; vC = aColor; vA = aAlpha; }`,
+  fragmentShader: `varying vec3 vC; varying float vA; void main(){ float a = smoothstep(.5, .12, length(gl_PointCoord - .5)) * vA; if (a < .01) discard; gl_FragColor = vec4(vC, a); }` });
+const grainPts = new THREE.Points(gGeo, gMat); grainPts.frustumCulled = false; scene.add(grainPts);
+
+/* Post */
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .2, .5, .9);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+let D = 12;
+function resize() {
+  [W, H] = RECORD && SIZES[RECORD] ? SIZES[RECORD] : [innerWidth, innerHeight];
+  stage.style.width = W + 'px'; stage.style.height = H + 'px';
+  const fit = RECORD ? Math.min(innerWidth / W, innerHeight / H) : 1;
+  stage.style.transform = `translate(-50%,-50%) scale(${FRAMES ? 1 : fit})`;
+  const pr = RECORD ? 1 : Math.min(devicePixelRatio, 2);
+  renderer.setPixelRatio(pr); renderer.setSize(W, H, false); composer.setPixelRatio(pr); composer.setSize(W, H);
+  camera.aspect = W / H; camera.updateProjectionMatrix();
+  const Hv = Math.max(6.7, 3.7 / camera.aspect), th = 2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2));
+  D = Hv / th;
+  gMat.uniforms.uScale.value = H * pr / th; stars.material.uniforms.uPR.value = pr;
+  document.getElementById('foot').style.setProperty('--v', Math.min(W, H) / (camera.aspect > 1 ? 96 : 72) + 'px');
+  document.getElementById('copy').style.setProperty('--k', camera.aspect > 1 ? .78 : 1);
+}
+addEventListener('resize', resize); resize();
+
+/* ───────────────────────── Update (pure function of t) ───────────────────────── */
+const tmp = new THREE.Vector3(), tgt = new THREE.Vector3();
+const el = id => document.getElementById(id);
+const copyEl = el('copy'), wishEl = el('wish'), hdEl = el('hd'), cjkEl = el('cjk'), footEl = el('foot');
+function project(x, y, z = 0) { tmp.set(x, y, z).project(camera); return [(tmp.x * .5 + .5) * W, (-tmp.y * .5 + .5) * H]; }
+
+function update(t) {
+  // Camera: medium on the mark → follows the light down for the gathering (closer) → eases back to the whole picture
+  const dn = easeInOutCubic(norm(t, T.down0, T.down1)), bk = easeInOutCubic(norm(t, T.back0, T.back1));
+  const ty = lerp(lerp(.1, -1.75, dn), -1.95, bk);
+  const dist = D * lerp(lerp(lerp(.78, .7, easeOutQuad(norm(t, 0, T.down0))), .62, dn), 1.0, bk) * lerp(1, .97, easeOutQuad(norm(t, T.back1, T.end)));
+  const az = lerp(-.28, 0, easeOutCubic(norm(t, 0, 8))), elv = lerp(lerp(.1, .34, dn), .24, bk);
+  camera.position.set(Math.sin(az) * Math.cos(elv) * dist, ty + Math.sin(elv) * dist, Math.cos(az) * Math.cos(elv) * dist);
+  camera.lookAt(0, ty, 0); camera.updateMatrixWorld();
+
+  // Light: key rises on the mark, then its target follows the light down to the family; warmth arrives with the tang yuan
+  const up = easeInOutCubic(norm(t, 0, 1.6));
+  key.intensity = 2.4 * up; rim.intensity = 1.3 * up;
+  key.target.position.set(0, lerp(0, O1.y, dn), 0); key.target.updateMatrixWorld();
+  const fam = easeOutCubic(norm(t, 4.3, 6.5));
+  warmFill.intensity = 2.2 * fam;
+  glowBg.material.uniforms.uA.value = .09 * fam;
+  stars.material.uniforms.uT.value = t; stars.material.uniforms.uOp.value = up * .9;
+  const fill = easeOutCubic(norm(t, T.pour0 + .5, T.pour1 + .8)), drain = easeInOutCubic(norm(t, T.gather, T.whole));
+  botMat.emissiveIntensity = .1 + .32 * fill * (1 - drain);
+
+  // Grains
+  const draw = easeOutCubic(norm(t, T.antic, T.gather));
+  for (let i = 0; i < N; i++) { const g = grains[i]; let x = 0, y = 0, z = .1, a = 0, col = C.accent;
+    const u = (t - g.s) / g.life;
+    if (u > 0 && u < 1) {
+      if (u < .45) { const e = (u / .45) ** 2; x = lerp(g.x0, 0, e); y = lerp(g.y0, 0, e); col = C.accent; }
+      else { const e = easeOutCubic((u - .45) / .55); x = g.xb * e; y = g.yb * e; col = C.accentLight; }
+      a = Math.min(1, u / .1) * .9;
+    } else if (u >= 1 && t < g.G) {                       // resting in the lower triangle; then draws in (anticipation)
+      x = lerp(g.xb, 0, .14 * draw); y = lerp(g.yb, -.55, .14 * draw) + .006 * Math.sin(t * 3 + g.ph); col = C.accentLight; a = .9;
+    } else if (t >= g.G && t < g.G + g.tr) {             // lift and swirl into the first tang yuan
+      const p = norm(t, g.G, g.G + g.tr), e = easeInOutCubic(p);
+      const sx = lerp(g.xb, 0, .14), sy = lerp(g.yb, -.55, .14), ex = O1.x + g.tx, ey = O1.y + g.ty;
+      const ang = g.ph + g.sw * e * Math.PI * 1.3, rad = Math.sin(Math.PI * e) * .5;
+      x = lerp(sx, ex, e) + Math.cos(ang) * rad; y = lerp(sy, ey, e) + Math.sin(ang) * rad * .6; z = lerp(.1, O1.z + .2, e);
+      col = C.white; a = .95 * (1 - norm(p, .78, 1));
+    }
+    gPos[i*3] = x; gPos[i*3+1] = y; gPos[i*3+2] = z; gCol[i*3] = col.r; gCol[i*3+1] = col.g; gCol[i*3+2] = col.b; gA[i] = a; gS[i] = g.sz; }
+  for (const k of ['position', 'aColor', 'aAlpha', 'aSize']) gGeo.attributes[k].needsUpdate = true;
+
+  // ONE tang yuan grows with the light it gathers (radius ∝ cube root), settles, then splits into four equal ones
+  const mass = easeInOutSine(norm(t, 4.25, T.whole));
+  if (t < T.split + .05) {
+    let r = .3 * Math.cbrt(mass), sx = 1, sy = 1; const k = t - T.whole;
+    if (k > 0) { const w = Math.exp(-k * 6) * Math.sin(k * 22); sx = 1 + .08 * w; sy = 1 - .1 * w; }
+    if (t > T.split - .12) { const q = norm(t, T.split - .12, T.split); sx *= 1 + .12 * q; sy *= 1 - .08 * q; }   // anticipation: it widens before splitting
+    orb.visible = r > .005; orb.position.copy(O1); orb.scale.set(r * sx, r * sy, r * sx);
+    orbHalo.position.set(O1.x, O1.y, O1.z - .2); orbHalo.scale.setScalar(r * 5); orbHalo.material.opacity = .25 * norm(r, .02, .15);
+  } else { orb.visible = false; orbHalo.material.opacity = 0; }
+  const lean = lerp(1, .9, easeInOutCubic(norm(t, T.nudge0, T.nudge1)));   // together: they drift closer in the bowl
+  balls.forEach((b, i) => {
+    if (t < T.split) { b.mesh.visible = false; b.halo.material.opacity = 0; b.ripple.material.opacity = 0; return; }
+    let x, y, z, sx = 1, sy = 1;
+    const pop = norm(t, T.split, T.split + .4), pe = easeOutCubic(pop);
+    const r = TR * lerp(.75, 1, pe);
+    const fall0 = b.td - .42;
+    const restX = b.sx * lean, restZ = BZ + b.sz * lean, restY = SOUPY + r * .5;
+    if (t < fall0) {                                           // pop outward, hover with a breath; lift a touch before dropping
+      x = O1.x + b.ax * pe; y = O1.y + b.ay * pe + .02 * Math.sin(t * 3 + i); z = O1.z;
+      y += .07 * easeOutCubic(norm(t, fall0 - .22, fall0));
+    } else if (t < b.td) {                                     // fall into the bowl (gravity)
+      const e = norm(t, fall0, b.td), g = e * e;
+      x = lerp(O1.x + b.ax, restX, easeOutCubic(e)); z = lerp(O1.z, restZ, e);
+      y = lerp(O1.y + b.ay + .07, restY, g); sy = 1 + .1 * g; sx = 1 - .05 * g;
+    } else {                                                    // plop: squash, bob, then float and breathe
+      const k = t - b.td, w = Math.exp(-k * 6) * Math.sin(k * 20);
+      x = restX; z = restZ; y = restY - .03 * w + .006 * Math.sin(t * 1.7 + i * 1.4) * norm(k, .5, 1.5);
+      sx = 1 + .1 * Math.exp(-k * 9); sy = 1 - .12 * Math.exp(-k * 9);
+    }
+    b.mesh.visible = true; b.mesh.position.set(x, y, z); b.mesh.scale.set(r * sx, r * sy, r * sx);
+    b.halo.position.set(x, y, z - .15); b.halo.scale.setScalar(r * 4.5); b.halo.material.opacity = .2;
+    const q = norm(t, b.td, b.td + 1.1); b.ripple.position.x = restX; b.ripple.position.z = restZ - BZ;
+    const rs = .08 + .32 * easeOutCubic(q); b.ripple.scale.set(rs, rs, 1); b.ripple.material.opacity = t > b.td && q < 1 ? .5 * (1 - q) : 0;
+  });
+  bloom.strength = .2 + .2 * Math.exp(-Math.max(0, t - T.whole) * 3) * (t > T.whole ? 1 : 0);
+
+  // Copy, anchored under the bowl
+  const [mx, mTop] = project(0, .92), [, mBot] = project(0, -.92), u = (mBot - mTop) / 100;
+  const [, gy] = project(0, GROUND - .02, BZ + .41);
+  copyEl.style.setProperty('--u', u + 'px'); copyEl.style.transform = `translate(${mx - W / 2}px, ${gy + 6 * u}px)`;
+  const w1 = easeOutCubic(norm(t, T.wish, T.wish + .9)), h1 = easeOutCubic(norm(t, T.hd, T.hd + .9)), c1 = easeOutCubic(norm(t, T.cjk, T.cjk + .9));
+  wishEl.style.opacity = w1; wishEl.style.transform = `translateY(${(1 - w1) * 4 * u}px)`;
+  hdEl.style.opacity = h1; hdEl.style.transform = `translateY(${(1 - h1) * 5 * u}px)`;
+  cjkEl.style.opacity = c1; cjkEl.style.letterSpacing = lerp(.6, .3, easeOutQuart(norm(t, T.cjk, T.cjk + 1.3))) + 'em';
+  cjkEl.style.marginRight = '-' + cjkEl.style.letterSpacing;
+  const fo = easeOutCubic(norm(t, T.foot, T.foot + 1)); footEl.style.opacity = fo; footEl.style.transform = `translateY(${(1 - fo) * 10}px)`;
+}
+
+/* ───────────────────────── Sound: warm, intimate; every tang yuan is a note ───────────────────────── */
+const mf = m => 440 * Math.pow(2, (m - 69) / 12);
+function buildAudio(ctx, dest, t0) {
+  const R = mulberry32(8);
+  const master = ctx.createGain(); master.gain.value = .75;
+  const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 3; master.connect(comp).connect(dest);
+  const sr = ctx.sampleRate;
+  const noise = ctx.createBuffer(1, sr * 2, sr); { const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = R() * 2 - 1; }
+  const ir = ctx.createBuffer(2, sr * 3, sr);
+  for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = (R() * 2 - 1) * Math.pow(1 - i / d.length, 3); }
+  const verb = ctx.createConvolver(); verb.buffer = ir; const wet = ctx.createGain(); wet.gain.value = .4; verb.connect(wet).connect(master);
+  const at = s => t0 + s;
+  const env = (p, pts) => { p.setValueAtTime(pts[0][1], at(pts[0][0])); for (const [s, v, e] of pts.slice(1)) e ? p.exponentialRampToValueAtTime(v, at(s)) : p.linearRampToValueAtTime(v, at(s)); };
+  const out = (node, dry = 1, send = 0, pan = 0) => { const p = ctx.createStereoPanner(); p.pan.value = pan; node.connect(p);
+    if (dry) { const g = ctx.createGain(); g.gain.value = dry; p.connect(g).connect(master); }
+    if (send) { const g = ctx.createGain(); g.gain.value = send; p.connect(g).connect(verb); } return p; };
+  const noiseSrc = (s, dur) => { const n = ctx.createBufferSource(); n.buffer = noise; n.loop = true; n.start(at(s), R() * 1.5); n.stop(at(s + dur)); return n; };
+  const osc = (type, f, s, dur) => { const o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, at(s)); o.start(at(s)); o.stop(at(s + dur)); return o; };
+  const bell = (s, m, v, pan = 0, send = .9) => { const g = ctx.createGain(); env(g.gain, [[s, .0001], [s + .008, v, 1], [s + 2.6, .0001, 1]]);
+    osc('sine', mf(m), s, 2.7).connect(g); const o2 = osc('sine', mf(m) * 2.76, s, .6), g2 = ctx.createGain();
+    env(g2.gain, [[s, .0001], [s + .005, v * .2, 1], [s + .5, .0001, 1]]); o2.connect(g2).connect(g); out(g, .6, send, pan); };
+
+  // Bed: a low, warm drone (A1 + E2 + A2)
+  { const g = ctx.createGain(), lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; env(lp.frequency, [[0, 320], [5, 520], [8, 800]]);
+    for (const [ty, f] of [['sine', 55], ['triangle', 82.41], ['sine', 110.4]]) osc(ty, f, 0, T.end + .5).connect(g);
+    env(g.gain, [[0, .0001], [1.5, .09, 1], [8.5, .085], [T.end + .4, .0001, 1]]); g.connect(lp); out(lp, 1, .15); }
+  // Pour: a soft high trickle + scattered ticks
+  { const n = noiseSrc(T.pour0, 3.2), bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 5000; bp.Q.value = 2;
+    const g = ctx.createGain(); env(g.gain, [[T.pour0, .0001], [T.pour0 + .5, .013, 1], [T.pour1 + .3, .01], [T.pour1 + 1, .0001, 1]]); n.connect(bp).connect(g); out(g, 1, .3);
+    for (let i = 0; i < 34; i++) { const s = T.pour0 + .3 + R() * (T.pour1 - T.pour0 + .5), n2 = noiseSrc(s, .02);
+      const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 5200 + R() * 3500; f.Q.value = 6;
+      const g2 = ctx.createGain(); env(g2.gain, [[s, .02 + R() * .02], [s + .012, .0001, 1]]); n2.connect(f).connect(g2); out(g2, 1, .5, R() * 1.2 - .6); } }
+  // Anticipation + gathering: an inhale, then a swirling rise that resolves into the first tang yuan
+  { const n = noiseSrc(T.antic - .1, 2), bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.2;
+    env(bp.frequency, [[T.antic - .1, 600], [T.gather, 400, 1], [T.whole - .1, 2600, 1]]);
+    const g = ctx.createGain(); env(g.gain, [[T.antic - .1, .0001], [T.gather, .025, 1], [T.whole - .2, .06, 1], [T.whole, .0001, 1]]);
+    n.connect(bp).connect(g); const p = out(g, 1, .4, -.5); p.pan.linearRampToValueAtTime(.5, at(T.whole)); }
+  // Whole: a soft round "bloom" (low sine + the first chord)
+  { const s = T.whole, b = osc('sine', 220, s, 1); b.frequency.exponentialRampToValueAtTime(110, at(s + .25));
+    const bg = ctx.createGain(); env(bg.gain, [[s, .0001], [s + .02, .22, 1], [s + .6, .0001, 1]]); b.connect(bg); out(bg, 1, .2);
+    const pg = ctx.createGain(), lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1700;
+    for (const m of [57, 61, 64, 69]) { osc('sine', mf(m), s, 6.5).connect(pg); osc('triangle', mf(m) * 1.003, s, 6.5).connect(pg); }
+    env(pg.gain, [[s, .0001], [s + 1, .02, 1], [9.5, .017], [T.end + .4, .0001, 1]]); pg.connect(lp); out(lp, .7, .8); }
+  // The split: four quick notes of one chord. Each tang yuan then lifts (tiny tick) and plops into the bowl on its own note.
+  [69, 73, 76, 81].forEach((m, i) => bell(T.split + i * .045, m, .045, -.45 + i * .3));
+  balls.forEach((b, i) => { const s = b.td;
+    bell(s, [57, 61, 64, 69][i], .06, b.sx * .6);
+    const p = osc('sine', 520, s, .3); p.frequency.exponentialRampToValueAtTime(170, at(s + .14));
+    const pg = ctx.createGain(); env(pg.gain, [[s, .0001], [s + .006, .16, 1], [s + .22, .0001, 1]]); p.connect(pg); out(pg, 1, .3, b.sx * .6);
+    const n = noiseSrc(s, .12), lp = ctx.createBiquadFilter(); lp.type = 'bandpass'; lp.frequency.value = 1400; lp.Q.value = 1;
+    const ng = ctx.createGain(); env(ng.gain, [[s, .05], [s + .1, .0001, 1]]); n.connect(lp).connect(ng); out(ng, 1, .3, b.sx * .6); });
+  // Nudge closer: a tiny warm two-note figure
+  bell(T.nudge0 + .2, 64, .035, -.15); bell(T.nudge0 + .45, 69, .035, .15);
+  // Greeting arpeggio and sign-off chime
+  [57, 61, 64, 69, 73, 76].forEach((m, i) => bell(T.hd + i * .09, m, .05, -.4 + i * .16));
+  [[81, .035], [88, .02]].forEach(([m, v]) => bell(T.foot + .1, m, v, 0, 1));
+  return master;
+}
+
+function wavFromBuffer(buf) {
+  const n = buf.length, ch = buf.numberOfChannels, sr = buf.sampleRate, o = new DataView(new ArrayBuffer(44 + n * ch * 2));
+  const ws = (p, s) => { for (let i = 0; i < s.length; i++) o.setUint8(p + i, s.charCodeAt(i)); };
+  ws(0, 'RIFF'); o.setUint32(4, 36 + n * ch * 2, true); ws(8, 'WAVE'); ws(12, 'fmt '); o.setUint32(16, 16, true);
+  o.setUint16(20, 1, true); o.setUint16(22, ch, true); o.setUint32(24, sr, true); o.setUint32(28, sr * ch * 2, true);
+  o.setUint16(32, ch * 2, true); o.setUint16(34, 16, true); ws(36, 'data'); o.setUint32(40, n * ch * 2, true);
+  const d = [...Array(ch)].map((_, c) => buf.getChannelData(c)); let p = 44;
+  for (let i = 0; i < n; i++) for (let c = 0; c < ch; c++) { const v = Math.max(-1, Math.min(1, d[c][i])); o.setInt16(p, v < 0 ? v * 0x8000 : v * 0x7FFF, true); p += 2; }
+  return new Uint8Array(o.buffer);
+}
+
+/* ───────────────────────── Playback ───────────────────────── */
+let actx = null, master = null, t0 = 0, perf0 = 0, running = false;
+const now = () => actx ? actx.currentTime - t0 : (performance.now() - perf0) / 1000;
+function roll() {
+  try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch { actx = null; }
+  if (master) master.disconnect();
+  if (actx) { t0 = actx.currentTime + .08; master = buildAudio(actx, actx.destination, t0); } else perf0 = performance.now();
+  running = true; el('hint').style.opacity = 0;
+}
+function loop() {
+  requestAnimationFrame(loop);
+  const t = running ? Math.max(0, now()) : 0;
+  if (running && t > T.end + .6) { if (LOOP) roll(); else el('hint').style.opacity = RECORD ? 0 : 1; }
+  update(Math.min(t, T.end)); composer.render();
+}
+
+await Promise.all([document.fonts.load('700 40px Sora'), document.fonts.load('500 20px "JetBrains Mono"'), document.fonts.load('600 40px "Noto Sans SC"', '冬至快乐团圆·')]);
+await document.fonts.ready;
+if (FRAMES) {
+  window.__film = { duration: T.end, size: [W, H],
+    renderAt(t) { update(t); composer.render(); return true; },
+    async renderAudio() { const sr = 48000, oc = new OfflineAudioContext(2, Math.ceil(sr * (T.end + .2)), sr);
+      buildAudio(oc, oc.destination, 0); const bytes = wavFromBuffer(await oc.startRendering()); let s = '';
+      for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s); } };
+  update(0); composer.render(); window.__filmReady = true;
+} else {
+  const ov = el('overlay');
+  ov.addEventListener('click', () => { ov.style.opacity = 0; setTimeout(() => ov.remove(), 500); roll(); }, { once: true });
+  addEventListener('keydown', e => {
+    if (e.key === 'r' || e.key === 'R') { if (!el('overlay')) roll(); }
+    if (e.key === 'f' || e.key === 'F') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  });
+  loop();
+}
+</script>
+</body>
+</html>
