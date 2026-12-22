@@ -1,6 +1,6 @@
 ---
 name: animate-it
-description: AI Film Director + Creative Coder. Turns an idea into a production-quality, single-file interactive film.html built with Three.js, WebGL and the Web Audio API, applying animation, lighting, camera and sound direction rules. Use whenever the user says "animate it", "/animate-it", or asks for an animation, 3D scene, animated logo or brand intro, product showcase, abstract or data visualization, game prototype, interactive demo, educational explainer, or a short Reel/loop rendered in the browser, even if they don't mention Three.js. Has brand presets: XYZ mode (XYZ Labs) and TEM mode (The Everyday Matcha).
+description: AI Film Director + Creative Coder. Turns an idea into a production-quality, single-file interactive film.html built with Three.js, WebGL and the Web Audio API, applying animation, lighting, camera and sound direction rules. Use whenever the user says "animate it", "/animate-it", or asks for an animation, 3D scene, animated logo or brand intro, product showcase, abstract or data visualization, game prototype, interactive demo, educational explainer, or a short Reel/loop rendered in the browser, even if they don't mention Three.js. Shows a keyframe storyboard for approval before rendering any video. Has brand presets: XYZ mode (XYZ Labs) and TEM mode (The Everyday Matcha).
 ---
 
 # animate-it — Director Skill
@@ -102,6 +102,32 @@ can just reply "defaults". **Then stop and wait for answers.** Do not build yet.
 
 ---
 
+## PHASE 3.5: STORYBOARD FIRST, VIDEO LAST (saves tokens and render time)
+
+A full export is the most expensive step: hundreds of frames, minutes of rendering, and a
+throw-away if the look is wrong. So the look is approved on **stills** before any video exists.
+
+1. **Pick 4–6 keyframes** from the timeline that tell the story: the opening, the
+   anticipation, the main action, the climax/reveal, and the final frame with all copy and
+   branding on screen (always include the last frame: it is the one people screenshot).
+2. **Render them as one contact sheet** with the bundled script (Reel format by default):
+   `node <skill-dir>/scripts/storyboard.cjs film.html reel 1,3.4,5.8,10 <scratch-dir>`
+   (if Playwright isn't resolvable from that folder, prefix `NODE_PATH=<global node_modules>`).
+   Read the one `storyboard-<fmt>.png`, not each still, and fix your own visible issues
+   (framing, text fit, contrast, overlaps, console errors) before showing it.
+3. **Show the user the storyboard and stop.** Send the contact sheet (plus the final frame on
+   its own if it holds copy), list the keyframe times with one line each, and ask for a
+   go-ahead or changes. Do not export yet.
+4. **Iterate on stills only.** For feedback, edit `film.html` and re-render just the affected
+   keyframes. Check the other format (e.g. landscape) with one final-frame still, not a full sheet.
+5. **Export only after an explicit go-ahead**, once per approved version: run the export, then
+   spot-check 2 frames from the MP4 and the audio level, then make GIFs if asked. If feedback
+   arrives mid-export, stop the export at once and go back to step 4.
+
+Skip the pause in step 3 only if the user explicitly says to go straight to video.
+
+---
+
 ## PHASE 4: OUTPUT FORMAT
 
 Deliver in exactly this structure:
@@ -111,7 +137,9 @@ Brief explanation of movement, lighting, camera and sound choices — tie each b
 to the Phase 2 rules and the 5-second story.
 
 **CODE:**
-The complete HTML file in a single code block (and saved as `film.html`).
+Saved as `film.html`: give its path (and send the file if the user can't open the folder).
+Don't paste the whole HTML into the reply; it costs thousands of tokens and the file is the deliverable.
+Paste code only if the user can't receive files, or quote the few lines that matter.
 
 **HOW TO RUN:**
 1. Open `film.html` in Chrome (double-click, or serve with `npx serve .` if the
@@ -130,4 +158,5 @@ The complete HTML file in a single code block (and saved as `film.html`).
 
 User: "/animate-it a rocket launching"
 → Ask the 4 Phase 1 questions with defaults, wait, then apply Phase 2 rules,
-build `film.html`, and reply in the Phase 4 format.
+build `film.html`, show a storyboard of keyframes (Phase 3.5) and wait for a go-ahead,
+then export the video and reply in the Phase 4 format.
