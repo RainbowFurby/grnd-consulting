@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XYZ Labs · Happy Dongzhi · The last one home</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500&family=Sora:wght@600;700&display=block" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@600&text=%E5%86%AC%E8%87%B3%E5%BF%AB%E4%B9%90%E5%9B%A2%E5%9C%86%C2%B7&display=block" rel="stylesheet">
+<style>
+  :root { --ink: #0B0B0F; --paper: #FAFAFB; --g400: #A8A29A; --g300: #D6D0C6; --accent: #545FEC;
+          --sora: Sora, "Century Gothic", system-ui, sans-serif; --mono: "JetBrains Mono", Consolas, monospace;
+          --cjk: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif; }
+  html, body { margin: 0; height: 100%; background: #0d0907; overflow: hidden; }
+  #stage { position: absolute; left: 50%; top: 50%; overflow: hidden; background: #0d0907; transform-origin: 50% 50%; }
+  #stage canvas { display: block; width: 100%; height: 100%; }
+  #shade { position: absolute; inset: 0; pointer-events: none; opacity: 0; }
+  #copy { position: absolute; left: 0; top: 0; width: 100%; text-align: center; pointer-events: none; --u: 10px;
+          text-shadow: 0 2px 18px rgba(10,6,4,.55); }
+  #wish { font-family: var(--sora); font-weight: 600; font-size: calc(var(--u) * 4.2); letter-spacing: -0.02em; color: var(--g300); line-height: 1.32; opacity: 0; white-space: nowrap; }
+  #hd { margin-top: calc(var(--u) * 2.8); font-family: var(--sora); font-weight: 700; font-size: calc(var(--u) * 7.6); letter-spacing: -0.03em; color: var(--paper); line-height: 1.05; opacity: 0; white-space: nowrap; }
+  #cjk { margin-top: calc(var(--u) * 1.8); font-family: var(--cjk); font-weight: 600; font-size: calc(var(--u) * 4.4); letter-spacing: .3em; margin-right: -.3em; color: var(--g400); line-height: 1; opacity: 0; white-space: nowrap; }
+  #foot { position: absolute; left: 0; top: 0; width: 100%; text-align: center; pointer-events: none; opacity: 0; --v: 4px; }
+  #wordmark { display: inline-flex; align-items: baseline; gap: calc(var(--v) * 1.1); }
+  #xyz { font-family: var(--sora); font-weight: 700; font-size: calc(var(--v) * 5.4); letter-spacing: -0.03em; color: var(--paper); line-height: 1; }
+  #xyz b { color: var(--accent); font-weight: 700; }
+  #labs { font-family: var(--mono); font-weight: 500; font-size: calc(var(--v) * 1.75); text-transform: uppercase; color: var(--g400); letter-spacing: .42em; margin-right: -.42em; line-height: 1; }
+  #tagline { margin-top: calc(var(--v) * 1.6); font-family: var(--mono); font-weight: 500; font-size: calc(var(--v) * 1.5); text-transform: uppercase; letter-spacing: .3em; margin-right: -.3em; color: var(--g400); }
+  #overlay { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
+             background: var(--ink); color: #8f8f98; font-family: var(--mono); font-size: 12px; letter-spacing: .24em; text-transform: uppercase; cursor: pointer; z-index: 10; transition: opacity .5s; }
+  #overlay svg { width: 44px; }
+  #overlay button { font: 600 15px var(--sora); letter-spacing: -0.01em; text-transform: none; color: var(--ink); background: var(--paper); border: 0; border-radius: 14px; padding: 14px 26px; cursor: pointer; }
+  #hint { position: fixed; bottom: 18px; left: 0; right: 0; text-align: center; color: #6E6E78; font: 500 11px var(--mono); letter-spacing: .24em; text-transform: uppercase; opacity: 0; transition: opacity .6s; z-index: 5; pointer-events: none; }
+  body.frames #overlay, body.frames #hint { display: none; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+               "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+<div id="stage">
+  <div id="shade"></div>
+  <div id="copy">
+    <div id="wish">Wishing you a full table<br>and a full year ahead.</div>
+    <div id="hd">Happy Dongzhi</div>
+    <div id="cjk">冬至快乐 · 团团圆圆</div>
+  </div>
+  <div id="foot">
+    <div id="wordmark"><span id="xyz"><b>X</b>YZ</span><span id="labs">Labs</span></div>
+    <div id="tagline">Time, engineered.</div>
+  </div>
+</div>
+<div id="overlay">
+  <svg viewBox="0 0 100 120"><polygon points="8,14 92,14 50,60" fill="#FAFAFB"/><polygon points="8,106 92,106 50,60" fill="#545FEC"/></svg>
+  <div>XYZ Labs · Happy Dongzhi</div>
+  <button>Roll it &nbsp;▶&nbsp; (sound on)</button>
+</div>
+<div id="hint">R replay · F fullscreen</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+/* ───────── ART DIRECTION ─────────
+   Essence: the table is complete when the last one sits down.
+   Top-down still life on a walnut table, warm window light from the left. Four Chinese bowls slide in
+   from the four edges, unevenly; the last one arrives late, nudges the others, and only then is it whole.
+   A breath of near-silence, then the greeting. Real recorded foley (CC0) + room tone + distant voices.
+
+   Timeline (s)
+   0.0  empty table in window light; room tone, distant family voices
+   0.8  bowl 1 (west) slides in · 1.6 bowl 2 (north) · 2.35 bowl 3 (east)
+   2.95 a gap: the south place stays empty
+   3.6  bowl 4 (south, nearest us) slides in, a touch too far: it nudges its neighbours with a clink (4.72)
+   4.9  near-silence; steam rises from all four
+   6.3  one warm note; "Wishing you a full table and a full year ahead." · 7.2 "Happy Dongzhi" · 7.7 冬至快乐 · 团团圆圆
+   8.6  XYZ Labs · Time, engineered.   12.0 end */
+const BOWLS = [   // place on the table, direction it arrives from, arrival time, slide duration
+  { px: -1.46, pz: 0,    from: [-11, 0],  arrive: 1.55, dur: .78, slide: 'slide1', seed: 1 },
+  { px: 0,     pz: -1.46, from: [0, -11],  arrive: 2.42, dur: .86, slide: 'slide2', seed: 2 },
+  { px: 1.46,  pz: 0,    from: [11, 0],   arrive: 3.02, dur: .7,  slide: 'slide3', seed: 3 },
+  { px: 0,     pz: 1.46,  from: [0, 11],   arrive: 4.72, dur: 1.15, slide: 'slide4', seed: 4, last: true } ];
+const T = { touch: 4.72, hush0: 4.95, hush1: 6.0, note: 6.3, wish: 6.35, hd: 7.2, cjk: 7.7, foot: 8.6, end: 12.0 };
+
+const params = new URLSearchParams(location.search);
+const FRAMES = params.has('frames'), RECORD = FRAMES ? params.get('frames') : params.get('record'), LOOP = params.has('loop');
+if (FRAMES) document.body.classList.add('frames');
+const SOUNDS = __SOUNDS__;
+
+/* ───────── helpers ───────── */
+const clamp01 = x => Math.min(1, Math.max(0, x)), norm = (t, a, b) => clamp01((t - a) / (b - a)), lerp = (a, b, k) => a + (b - a) * k;
+const easeOutCubic = k => 1 - Math.pow(1 - k, 3), easeInOutCubic = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+const easeInOutSine = k => -(Math.cos(Math.PI * k) - 1) / 2;
+function mulberry32(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const hash2 = (x, y) => { let h = Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263); h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
+function vnoise(x, y) { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  return lerp(lerp(hash2(xi, yi), hash2(xi + 1, yi), u), lerp(hash2(xi, yi + 1), hash2(xi + 1, yi + 1), u), v); }
+const fbm = (x, y, o = 4) => { let s = 0, a = .5; for (let i = 0; i < o; i++) { s += a * vnoise(x, y); x *= 2.02; y *= 2.02; a *= .5; } return s; };
+const damp = (k, f, d) => k <= 0 ? 0 : Math.exp(-k * d) * Math.sin(k * f);   // decaying oscillation
+
+/* ───────── renderer, scene ───────── */
+const stage = document.getElementById('stage');
+const SIZES = { reel: [1080, 1920], landscape: [1920, 1080], square: [1080, 1080] };
+let W, H;
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: FRAMES });
+renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+stage.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#0d0907');
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = .22;
+const camera = new THREE.PerspectiveCamera(30, 1, .1, 100);
+
+/* Window light from the left: warm, low, long soft shadows; a faint cool bounce from the right */
+const sun = new THREE.SpotLight(0xffd2a0, 0, 0, .42, 1, 0);
+sun.position.set(-8.5, 6.4, -2.2); sun.target.position.set(.3, 0, .2);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -.0004; sun.shadow.normalBias = .02;
+sun.shadow.camera.near = 4; sun.shadow.camera.far = 22;
+scene.add(sun, sun.target);
+const bounce = new THREE.DirectionalLight(0xa9b6ff, .22); bounce.position.set(6, 5, 4); scene.add(bounce);
+scene.add(new THREE.HemisphereLight(0x8c7a68, 0x120c08, .25));
+
+/* ───────── textures (procedural, seeded) ───────── */
+function canvasTex(w, h, paint, srgb = true) { const c = document.createElement('canvas'); c.width = w; c.height = h; paint(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
+// Walnut: planks along x, flowing grain, pores, darker seams
+const walnut = canvasTex(1024, 1024, (g, w, h) => { const im = g.createImageData(w, h), d = im.data, PH = 256;
+  for (let y = 0; y < h; y++) { const plank = Math.floor(y / PH), py = y % PH, tone = .9 + .2 * hash2(plank, 7), shift = hash2(plank, 3) * 700;
+    for (let x = 0; x < w; x++) { const xx = x + shift;
+      const base = fbm(xx * .003, y * .012 + plank * 5, 3);                                   // slow colour drift
+      const warp = fbm(xx * .0025, (y + plank * 97) * .012, 3) * 16;
+      const gl = Math.abs(Math.sin(py * .24 + warp));                                         // thin growth lines
+      const line = Math.pow(gl, 14) * .22 + Math.pow(gl, 3) * .06;
+      const fine = fbm(xx * .012, y * .35, 2) * .14;                                          // fine figure along the grain
+      const pore = vnoise(xx * .35, y * 2.6) > .83 ? .86 : 1;
+      const k = clamp01(base * .9 + fine - line);
+      const seam = py < 2 || py > PH - 2 ? .45 : 1, m = tone * pore * seam, i = (y * w + x) * 4;
+      d[i] = lerp(46, 108, k) * m; d[i + 1] = lerp(28, 70, k) * m; d[i + 2] = lerp(17, 44, k) * m; d[i + 3] = 255; } }
+  g.putImageData(im, 0, 0); });
+walnut.wrapS = walnut.wrapT = THREE.RepeatWrapping; walnut.repeat.set(3, 3);
+const table = new THREE.Mesh(new THREE.PlaneGeometry(26, 26), new THREE.MeshStandardMaterial({ map: walnut, roughness: .52, metalness: 0 }));
+table.rotation.x = -Math.PI / 2; table.receiveShadow = true; scene.add(table);
+// Linen runner: woven threads, slubs, a hem
+const linen = canvasTex(512, 512, (g, w, h) => { const im = g.createImageData(w, h), d = im.data, R = mulberry32(5);
+  const rows = Array.from({ length: h }, () => .9 + R() * .2), cols = Array.from({ length: w }, () => .9 + R() * .2);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const weave = ((x >> 1) + (y >> 1)) % 2 ? rows[y] : cols[x];
+    const slub = 1 - .08 * Math.max(0, vnoise(x * .05, y * 1.5) - .7) * 3, m = weave * slub * (.96 + .04 * hash2(x, y)), i = (y * w + x) * 4;
+    d[i] = 168 * m; d[i + 1] = 156 * m; d[i + 2] = 138 * m; d[i + 3] = 255; }
+  g.putImageData(im, 0, 0); });
+linen.wrapS = linen.wrapT = THREE.RepeatWrapping; linen.repeat.set(14, 2.4);
+const runner = new THREE.Mesh(new THREE.PlaneGeometry(16, 2.15), new THREE.MeshStandardMaterial({ map: linen, roughness: .95, color: '#d9d2c6' }));
+runner.rotation.x = -Math.PI / 2; runner.rotation.z = .035; runner.position.y = .004; runner.receiveShadow = true; scene.add(runner);
+for (const s of [-1, 1]) { const hem = new THREE.Mesh(new THREE.PlaneGeometry(16, .05), new THREE.MeshStandardMaterial({ color: '#a99d88', roughness: .95 }));
+  hem.rotation.x = -Math.PI / 2; hem.rotation.z = .035; hem.position.set(-s * 1.075 * Math.sin(.035), .005, s * 1.05); hem.receiveShadow = true; scene.add(hem); }
+const aoTex = canvasTex(256, 256, (g, w) => { const r = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
+  r.addColorStop(0, 'rgba(0,0,0,.75)'); r.addColorStop(.5, 'rgba(0,0,0,.35)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w); });
+const markTex = canvasTex(256, 256, (g) => { const s = 256 * .8 / 120, ox = 128 - 50 * s, oy = 128 - 60 * s;
+  const poly = (pts, col) => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(ox + x * s, oy + y * s) : g.moveTo(ox + x * s, oy + y * s)); g.closePath(); g.fillStyle = col; g.fill(); };
+  g.globalAlpha = .9; poly([[8, 14], [92, 14], [50, 60]], '#2b2f6e'); poly([[8, 106], [92, 106], [50, 60]], '#545FEC'); });
+
+/* ───────── the bowl ───────── */
+function resample(pts, n) { const L = [0]; for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+  const out = []; for (let j = 0; j < n; j++) { const s = L.at(-1) * j / (n - 1); let i = 1; while (i < L.length - 1 && L[i] < s) i++;
+    const k = (s - L[i - 1]) / (L[i] - L[i - 1] || 1); out.push([lerp(pts[i - 1][0], pts[i][0], k), lerp(pts[i - 1][1], pts[i][1], k)]); } return out; }
+const OUTER = resample([[0, .1], [.27, .1], [.28, .015], [.3, 0], [.36, 0], [.375, .1], [.46, .17], [.62, .33], [.76, .56], [.855, .8], [.9, .95], [.925, 1.0]], 60);
+const INNER = resample([[.9, 1.0], [.868, .95], [.8, .78], [.68, .52], [.5, .3], [.37, .196], [0, .19]], 60);
+const vAt = (prof, y, fromTop) => { // v coordinate on the lathe texture for a height y
+  for (let j = 0; j < prof.length - 1; j++) { const a = prof[j][1], b = prof[j + 1][1];
+    if ((y - a) * (y - b) <= 0) return (j + (y - a) / (b - a || 1)) / (prof.length - 1); } return 0; };
+function bandTex(prof, bands, seed) {   // hand-painted Indigo bands: wobble, uneven weight, dry-brush breaks
+  return canvasTex(2048, 512, (g, w, h) => { g.fillStyle = '#F3EFE7'; g.fillRect(0, 0, w, h); const R = mulberry32(seed);
+    for (let i = 0; i < 3000; i++) { g.fillStyle = `rgba(${200 + R() * 30},${190 + R() * 30},${170 + R() * 30},${R() * .05})`; g.fillRect(R() * w, R() * h, 2 + R() * 30, 1 + R() * 6); }
+    g.filter = 'blur(.7px)';
+    for (const [y, wpx] of bands) { const v0 = vAt(prof, y) * h, ph = R() * 6.28, ph2 = R() * 6.28;
+      for (let x = 0; x < w; x += 3) { const u = x / w, wob = Math.sin(u * 6.28 * 2 + ph) * 2.2 + Math.sin(u * 6.28 * 7 + ph2) * .8;
+        const thick = wpx * (.75 + .5 * vnoise(u * 40 + seed, y * 10)), dry = vnoise(u * 90, seed + y * 7) > .8 ? .35 : 1;
+        g.fillStyle = `rgba(62,72,190,${.8 * dry})`; g.fillRect(x, v0 + wob - thick / 2, 4, thick); } }
+    g.filter = 'none'; }); }
+const ROOM = { soup: .74 };
+const tangyuanGeo = seed => { const geo = new THREE.SphereGeometry(1, 40, 28), p = geo.attributes.position, v = new THREE.Vector3(), o = seed * 13.1;
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const n = vnoise(v.x * 2.3 + o, v.y * 2.3 + v.z * 1.7 + o) - .5;
+    v.multiplyScalar(1 + n * .11); v.y *= .9; p.setXYZ(i, v.x, v.y, v.z); } geo.computeVertexNormals(); return geo; };
+const steamMat = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: { value: 0 }, uOp: { value: 0 }, uSeed: { value: 0 } },
+  vertexShader: `varying vec2 vUv; varying vec3 vW; void main(){ vUv = uv; vW = (modelMatrix * vec4(position,1.)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vW,1.); }`,
+  fragmentShader: `float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float n(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f*f*(3.-2.*f); return mix(mix(h(i), h(i+vec2(1,0)), u.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), u.x), u.y); }
+    float fbm(vec2 p){ float s = 0., a = .5; for (int i = 0; i < 5; i++){ s += a * n(p); p = p * 2.03 + vec2(1.7, 9.2); a *= .5; } return s; }
+    varying vec2 vUv; varying vec3 vW; uniform float uT, uOp, uSeed;
+    void main(){ vec2 p = vUv - .5; float r = length(p);
+      vec2 q = p * 3.2 + vec2(uSeed); float ang = uT * .25; q = mat2(cos(ang), -sin(ang), sin(ang), cos(ang)) * q;
+      q += vec2(fbm(q + uT * .2), fbm(q - uT * .15)) * 1.4 - vec2(uT * .18, 0.);
+      float v = fbm(q * 1.3);
+      float a = smoothstep(.5, .82, v) * smoothstep(.5, .12, r) * uOp;
+      float lit = .75 + .5 * smoothstep(1.5, -1.5, vW.x);   // backlit from the window side
+      gl_FragColor = vec4(vec3(1., .96, .9) * lit, a * .3); }` });
+
+function makeBowl(cfg) {
+  const R = mulberry32(cfg.seed * 101), grp = new THREE.Group(), tilt = new THREE.Group(); grp.add(tilt); scene.add(grp);
+  const glaze = new THREE.Color('#F3EFE7').offsetHSL(0, 0, (R() - .5) * .02);
+  const mat = (map) => new THREE.MeshPhysicalMaterial({ color: glaze, map, roughness: .28 + R() * .06, clearcoat: 1, clearcoatRoughness: .12, side: THREE.DoubleSide });
+  const outer = new THREE.Mesh(new THREE.LatheGeometry(OUTER.map(([x, y]) => new THREE.Vector2(x, y)), 160), mat(bandTex(OUTER, [[.9, 9], [.862, 4], [.065, 7]], cfg.seed * 7)));
+  const inner = new THREE.Mesh(new THREE.LatheGeometry(INNER.map(([x, y]) => new THREE.Vector2(x, y)), 160), mat(bandTex(INNER, [[.972, 14], [.928, 6]], cfg.seed * 11)));
+  outer.castShadow = true; inner.castShadow = true; inner.receiveShadow = true; outer.receiveShadow = true;
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(.912, .013, 10, 200), new THREE.MeshPhysicalMaterial({ color: '#3d46b8', roughness: .35, clearcoat: 1 }));
+  rim.rotation.x = Math.PI / 2; rim.position.y = 1.0;
+  tilt.add(outer, inner, rim);
+  // soup: warm ginger syrup, glossy, catches the window
+  const soupMat = new THREE.MeshPhysicalMaterial({ color: '#B0702C', roughness: .03, clearcoat: 1, clearcoatRoughness: .02, transparent: true, opacity: .74, emissive: '#3a1c06', emissiveIntensity: .35 });
+  const rS = (() => { for (let j = 0; j < INNER.length - 1; j++) if (INNER[j + 1][1] <= ROOM.soup) return lerp(INNER[j + 1][0], INNER[j][0], (ROOM.soup - INNER[j + 1][1]) / (INNER[j][1] - INNER[j + 1][1])); })();
+  const soupG = new THREE.Group(); soupG.position.y = ROOM.soup; tilt.add(soupG);
+  const soup = new THREE.Mesh(new THREE.CircleGeometry(rS - .006, 96), soupMat); soup.rotation.x = -Math.PI / 2; soup.receiveShadow = true; soupG.add(soup);
+  // tang yuan: mixed white and pink, lumpy, sizes vary, floating low
+  const spots = [[-.3, .1], [.1, -.3], [.33, .18], [-.06, .36], [.0, .0]].slice(0, cfg.seed === 3 ? 4 : 5);
+  const yuan = spots.map(([x, z], i) => { const r = .135 + R() * .035, pink = (i + cfg.seed) % 3 === 0;
+    const m = new THREE.Mesh(tangyuanGeo(cfg.seed * 10 + i), new THREE.MeshPhysicalMaterial({ color: pink ? '#F2B7BF' : '#F7F2EA', roughness: .62, sheen: 1, sheenColor: new THREE.Color('#fff4ec'), sheenRoughness: .5 }));
+    m.scale.setScalar(r); m.position.set(x + (R() - .5) * .05, -r * .35, z + (R() - .5) * .05); m.rotation.set(R() * 6, R() * 6, R() * 6); m.castShadow = true; soupG.add(m);
+    return { m, x: m.position.x, z: m.position.z, y: m.position.y, ph: R() * 6.28 }; });
+  for (let i = 0; i < 2; i++) { const s = new THREE.Mesh(new THREE.CylinderGeometry(.075, .07, .012, 24), new THREE.MeshPhysicalMaterial({ color: '#E3C98A', roughness: .4, transparent: true, opacity: .85 }));
+    s.scale.set(1 + R() * .3, 1, .75 + R() * .2); s.position.set(-.45 + i * .8 + R() * .1, .002, -.38 + R() * .2 + i * .5); s.rotation.y = R() * 3; soupG.add(s); }
+  // porcelain spoon resting in the bowl, handle over the rim at its own angle; the XYZ mark stamped on its handle
+  const spoon = new THREE.Group(), sm = new THREE.MeshPhysicalMaterial({ color: glaze, roughness: .25, clearcoat: 1, side: THREE.DoubleSide });
+  const scoop = new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [.07, .006], [.12, .024], [.15, .055], [.158, .07]].map(([x, y]) => new THREE.Vector2(x, y)), 48), sm);
+  scoop.scale.set(1, 1, 1.38); scoop.castShadow = true;
+  const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, .06, -.2), new THREE.Vector3(0, .12, -.42), new THREE.Vector3(0, .2, -.64), new THREE.Vector3(0, .24, -.9)]);
+  const handle = new THREE.Mesh(new THREE.TubeGeometry(curve, 40, .026, 10), sm); handle.scale.set(2.1, .6, 1); handle.castShadow = true;
+  const stamp = new THREE.Mesh(new THREE.PlaneGeometry(.075, .075), new THREE.MeshBasicMaterial({ map: markTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }));
+  const sp = curve.getPoint(.86), tg = curve.getTangent(.86); stamp.position.set(sp.x, sp.y * .7 + .02, sp.z);
+  stamp.lookAt(stamp.position.clone().add(new THREE.Vector3(0, 1, 0).applyAxisAngle(new THREE.Vector3(1, 0, 0), -Math.atan2(tg.y, -tg.z))));
+  stamp.rotateZ(Math.PI);
+  spoon.add(scoop, handle, stamp);
+  const sAng = cfg.spoon ?? (R() * 6.28);
+  spoon.position.set(Math.sin(sAng) * .26, -.03, Math.cos(sAng) * .26); spoon.rotation.y = sAng + Math.PI; spoon.rotation.z = (R() - .5) * .08; soupG.add(spoon);
+  const ao = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: aoTex, transparent: true, depthWrite: false }));
+  ao.rotation.x = -Math.PI / 2; ao.position.y = .006; ao.scale.setScalar(1.25); grp.add(ao);
+  const steams = [0, 1].map(i => { const s = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.9), steamMat()); s.rotation.x = -Math.PI / 2;
+    s.position.y = 1.3 + i * .45; s.material.uniforms.uSeed.value = cfg.seed * 3.7 + i * 11; grp.add(s); return s; });
+  return { ...cfg, grp, tilt, soupG, yuan, steams, yaw0: R() * 6.28, spin: (R() - .5) * .9 };
+}
+const bowls = BOWLS.map((b, i) => makeBowl({ ...b, spoon: [2.2, 3.6, 5.6, .7][i] }));
+
+/* ───────── post: bloom, output, then the finishing pass (grade, edge softness, vignette, grain) ───────── */
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+composer.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), .12, .6, .9));
+composer.addPass(new OutputPass());
+const finish = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uT: { value: 0 } },
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }`,
+  fragmentShader: `uniform sampler2D tDiffuse; uniform vec2 uRes; uniform float uT; varying vec2 vUv;
+    float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+    void main(){ vec2 c = vUv - .5; float e = dot(c * vec2(uRes.x / uRes.y, 1.), c * vec2(uRes.x / uRes.y, 1.));
+      float b = smoothstep(.08, .55, e) * 3.2 / uRes.y * 1080.;           // lens: softer toward the edges
+      vec3 col = vec3(0.); float wsum = 0.;
+      for (int i = 0; i < 12; i++) { float a = float(i) * 2.39996; vec2 o = vec2(cos(a), sin(a)) * sqrt(float(i) / 12.) * b / uRes; col += texture2D(tDiffuse, vUv + o).rgb; wsum += 1.; }
+      col /= wsum;
+      float ca = smoothstep(.15, .6, e) * 1.2 / uRes.x;                    // whisper of chromatic aberration at the edges
+      col.r = mix(col.r, texture2D(tDiffuse, vUv + c * ca * 2.).r, .6); col.b = mix(col.b, texture2D(tDiffuse, vUv - c * ca * 2.).b, .6);
+      float l = dot(col, vec3(.299, .587, .114));
+      col = mix(col, col * vec3(1.05, 1.0, .9), smoothstep(.45, 1., l));   // warm highlights
+      col += vec3(.018, .011, .006) * (1. - smoothstep(0., .3, l));         // lifted, brown shadows
+      col *= 1. - smoothstep(.1, .75, e) * .55;                             // vignette
+      float g = h(vUv * uRes + floor(uT * 24.) * 17.13) - .5; col += g * .045 * (1. - l * .5);   // fine grain
+      gl_FragColor = vec4(col, 1.); }` });
+composer.addPass(finish);
+
+/* ───────── layout ───────── */
+let PORTRAIT = true, D = 10, TGT = new THREE.Vector3();
+function resize() {
+  [W, H] = RECORD && SIZES[RECORD] ? SIZES[RECORD] : [innerWidth, innerHeight];
+  stage.style.width = W + 'px'; stage.style.height = H + 'px';
+  stage.style.transform = `translate(-50%,-50%) scale(${FRAMES ? 1 : RECORD ? Math.min(innerWidth / W, innerHeight / H) : 1})`;
+  const pr = RECORD ? 1 : Math.min(devicePixelRatio, 2);
+  renderer.setPixelRatio(pr); renderer.setSize(W, H, false); composer.setPixelRatio(pr); composer.setSize(W, H);
+  finish.uniforms.uRes.value.set(W * pr, H * pr);
+  camera.aspect = W / H; camera.updateProjectionMatrix(); PORTRAIT = camera.aspect < 1.2;
+  const th = 2 * Math.tan(THREE.MathUtils.degToRad(15)), span = 4.9;
+  const Hv = PORTRAIT ? span * 1.22 / camera.aspect : span * 1.6, Wv = Hv * camera.aspect;
+  D = Hv / th;
+  TGT.set(PORTRAIT ? 0 : Wv * .17, 0, PORTRAIT ? Hv * .15 : .1);       // portrait: table in the upper half; landscape: on the left
+  const u = Math.min(W, H) / 100 * (PORTRAIT ? 1.0 : .82);
+  document.getElementById('copy').style.setProperty('--u', u + 'px');
+  document.getElementById('foot').style.setProperty('--v', Math.min(W, H) / (PORTRAIT ? 72 : 96) + 'px');
+  document.getElementById('shade').style.background = PORTRAIT
+    ? 'linear-gradient(to bottom, transparent 42%, rgba(12,8,6,.55) 70%, rgba(10,7,5,.8) 100%)'
+    : 'linear-gradient(to right, transparent 50%, rgba(12,8,6,.55) 72%, rgba(10,7,5,.75) 100%)';
+}
+addEventListener('resize', resize); resize();
+
+/* ───────── update (pure function of t) ───────── */
+const el = id => document.getElementById(id), tmp = new THREE.Vector3();
+const copyEl = el('copy'), footEl = el('foot'), wishEl = el('wish'), hdEl = el('hd'), cjkEl = el('cjk'), shadeEl = el('shade');
+const project = (x, y, z) => { tmp.set(x, y, z).project(camera); return [(tmp.x * .5 + .5) * W, (-tmp.y * .5 + .5) * H]; };
+function update(t) {
+  // camera: overhead, from the south; a slow crane up over the whole film plus a little handheld breath
+  const k = easeInOutSine(norm(t, 0, T.end)), elv = lerp(1.04, 1.16, k), dist = D * lerp(.94, 1.0, k);
+  const hx = Math.sin(t * .63) * .02 + Math.sin(t * 1.37 + 1) * .008, hz = Math.sin(t * .51 + 2) * .02 + Math.sin(t * 1.11) * .007;
+  camera.position.set(TGT.x + hx, Math.sin(elv) * dist, TGT.z + Math.cos(elv) * dist + hz);
+  camera.lookAt(TGT.x + hx * .5, 0, TGT.z + hz * .5); camera.rotateZ(Math.sin(t * .41) * .0025); camera.updateMatrixWorld();
+  sun.intensity = 6.5 * easeInOutCubic(norm(t, 0, .9)) * (1 + .03 * Math.sin(t * .7));
+
+  // the last bowl overshoots inward and touches its two neighbours; they give a little and stay moved
+  const kT = t - T.touch, give = kT > 0 ? .022 + .018 * Math.exp(-kT * 5) * Math.cos(kT * 14) : 0;
+  bowls.forEach((b, i) => {
+    const t0 = b.arrive - b.dur, f = norm(t, t0, b.arrive), e = 1 - Math.pow(1 - f, 2.3);   // friction: decelerates into place
+    let x = lerp(b.from[0], b.px, e), z = lerp(b.from[1], b.pz, e);
+    if (b.last) { const over = .06 * Math.sin(Math.PI * norm(t, b.arrive - .12, b.arrive + .35)); x -= 0; z -= over; }
+    if (i === 0) x -= give; if (i === 2) x += give; if (i === 1) z -= give * .3;
+    b.grp.position.set(x, .004, z); b.grp.visible = t > t0 - .05;
+    b.grp.rotation.y = b.yaw0 + b.spin * (1 - e);
+    // on stopping: the bowl rocks forward, the soup sloshes and the tang yuan drift, then settle (follow-through)
+    const dx = Math.sign(b.px - b.from[0]), dz = Math.sign(b.pz - b.from[1]), ka = t - b.arrive;
+    const nudge = (i === 0 || i === 2) ? damp(kT, 15, 7) * .5 : 0;
+    const rock = damp(ka, 17, 6.5) * .05 + nudge * .03;
+    b.tilt.rotation.set(0, 0, 0); b.tilt.rotateOnWorldAxis(new THREE.Vector3(dz, 0, -dx).normalize(), rock);
+    const slosh = (damp(ka, 9, 3) + nudge * .6) * .07;
+    b.soupG.rotation.set(dz * -slosh, 0, dx * slosh);
+    b.yuan.forEach((y, j) => { const drift = (damp(ka - .05 * j, 7, 2.6) + nudge * .4) * .05;
+      y.m.position.set(y.x + dx * drift + Math.sin(t * .6 + y.ph) * .006, y.y + Math.sin(t * 1.3 + y.ph) * .004 + Math.abs(drift) * .1, y.z + dz * drift + Math.cos(t * .5 + y.ph) * .006); });
+    const so = easeInOutSine(norm(t, b.arrive + .2, b.arrive + 2.2)) * .55 + .45 * easeInOutSine(norm(t, T.hush0, T.hush1 + .8));
+    b.steams.forEach((s, j) => { s.material.uniforms.uT.value = t + j * 3; s.material.uniforms.uOp.value = so * (j ? .7 : 1); });
+  });
+
+  // copy: portrait below the table, landscape to its right; a soft shade under it for legibility
+  let cx, cy, fx, fy;
+  if (PORTRAIT) { const [, by] = project(0, 0, 1.4 + 1.05); cx = W / 2; cy = Math.max(by + H * .03, H * .5); fx = W / 2; fy = H * .885; }
+  else { const [rx] = project(1.4 + 1.05, 0, 0); cx = rx + (W - rx) / 2; cy = H * .3; fx = cx; fy = H * .78; }
+  copyEl.style.transform = `translate(${cx - W / 2}px, ${cy}px)`;
+  footEl.style.transform = `translate(${fx - W / 2}px, ${fy}px)`;
+  const w1 = easeOutCubic(norm(t, T.wish, T.wish + 1.1)), h1 = easeOutCubic(norm(t, T.hd, T.hd + 1.1)), c1 = easeOutCubic(norm(t, T.cjk, T.cjk + 1.1));
+  const u = parseFloat(copyEl.style.getPropertyValue('--u'));
+  wishEl.style.opacity = w1; wishEl.style.transform = `translateY(${(1 - w1) * 1.5 * u}px)`;
+  hdEl.style.opacity = h1; hdEl.style.transform = `translateY(${(1 - h1) * 1.5 * u}px)`;
+  cjkEl.style.opacity = c1; const ls = lerp(.55, .3, easeOutCubic(norm(t, T.cjk, T.cjk + 1.5))); cjkEl.style.letterSpacing = ls + 'em'; cjkEl.style.marginRight = -ls + 'em';
+  const fo = easeOutCubic(norm(t, T.foot, T.foot + 1.2)); footEl.style.opacity = fo;
+  shadeEl.style.opacity = easeInOutSine(norm(t, T.hush0, T.wish + .6));
+  finish.uniforms.uT.value = t;
+}
+
+/* ───────── sound: real recordings (CC0) through one Web Audio graph, plus one synthesized note ───────── */
+const b64buf = s => { const bin = atob(s), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u.buffer; };
+async function decodeAll(ctx) { const out = {}; for (const [k, v] of Object.entries(SOUNDS)) out[k] = await ctx.decodeAudioData(b64buf(v)); return out; }
+const mf = m => 440 * Math.pow(2, (m - 69) / 12);
+function buildAudio(ctx, dest, t0, B) {
+  const R = mulberry32(21), at = s => t0 + s;
+  const master = ctx.createGain(); master.gain.value = .9;
+  const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 2.5; master.connect(comp).connect(dest);
+  const ir = ctx.createBuffer(2, ctx.sampleRate * 1.6, ctx.sampleRate);   // a small dining-room reverb
+  for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = (R() * 2 - 1) * Math.pow(1 - i / d.length, 4); }
+  const verb = ctx.createConvolver(); verb.buffer = ir; const wet = ctx.createGain(); wet.gain.value = .18; verb.connect(wet).connect(master);
+  const play = (buf, s, gain, pan = 0, send = .3, rate = 1, gainPts) => { const src = ctx.createBufferSource(); src.buffer = buf; src.playbackRate.value = rate;
+    const g = ctx.createGain(); g.gain.value = gain; if (gainPts) { g.gain.setValueAtTime(gainPts[0][1], at(gainPts[0][0])); for (const [ts, v] of gainPts.slice(1)) g.gain.linearRampToValueAtTime(v, at(ts)); }
+    const p = ctx.createStereoPanner(); p.pan.value = pan; src.connect(g).connect(p); p.connect(master);
+    if (send) { const sg = ctx.createGain(); sg.gain.value = send; p.connect(sg).connect(verb); } src.start(at(Math.max(0, s)), Math.max(0, -s)); return src; };
+  // room tone and family voices from the next room; both dip for the hush before the greeting
+  play(B.room, 0, 3.2, 0, 0, 1, [[0, 0], [1, 3.2], [T.hush0, 3.2], [T.hush0 + .6, 1.6], [T.hush1 + .6, 1.6], [T.hush1 + 1.8, 2.6], [11.6, 2.6], [12.0, 0]]);
+  play(B.voices, .4, 1.5, -.15, .5, 1, [[.4, 0], [1.8, 1.5], [T.hush0, 1.5], [T.hush0 + .7, .25], [T.hush1 + .6, .25], [T.hush1 + 2, .9], [11.5, .9], [11.8, 0]]);
+  // each bowl: its slide on the wood ends exactly as it arrives, panned to where it comes from, plus a soft wooden settle
+  bowls.forEach((b, i) => { const buf = B[b.slide], pan = b.px * .45;
+    play(buf, b.arrive - buf.duration * .88, b.last ? 2.3 : 1.9 + R() * .3, pan, .25, .97 + R() * .06);
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(140, at(b.arrive)); o.frequency.exponentialRampToValueAtTime(70, at(b.arrive + .12));
+    g.gain.setValueAtTime(.0001, at(b.arrive)); g.gain.exponentialRampToValueAtTime(.09, at(b.arrive + .008)); g.gain.exponentialRampToValueAtTime(.0001, at(b.arrive + .2));
+    o.connect(g).connect(master); o.start(at(b.arrive)); o.stop(at(b.arrive + .25)); });
+  // the last one touches its neighbours: porcelain on porcelain, twice (left, then right a hair later)
+  play(B.clink, T.touch + .01, 2.6, -.35, .5, 1.0); play(B.clink, T.touch + .045, 1.8, .35, .5, 1.12); play(B.clank, T.touch, .12, 0, .3, 1.3);
+  // one warm note for the greeting, and a quieter answer for the sign-off
+  const bell = (s, m, v, pan) => { const g = ctx.createGain(); g.gain.setValueAtTime(.0001, at(s)); g.gain.exponentialRampToValueAtTime(v, at(s + .02)); g.gain.exponentialRampToValueAtTime(.0001, at(s + 4.2));
+    for (const [mul, a] of [[1, 1], [2, .25], [3.01, .08]]) { const o = ctx.createOscillator(), og = ctx.createGain(); o.frequency.value = mf(m) * mul; og.gain.value = a; o.connect(og).connect(g); o.start(at(s)); o.stop(at(s + 4.4)); }
+    const p = ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); p.connect(master); const sg = ctx.createGain(); sg.gain.value = .9; p.connect(sg).connect(verb); };
+  bell(T.note, 57, .05, 0); bell(T.note + .02, 64, .02, .1); bell(T.foot + .1, 69, .025, 0);
+  return master;
+}
+function wavFromBuffer(buf) {
+  const n = buf.length, ch = buf.numberOfChannels, sr = buf.sampleRate, o = new DataView(new ArrayBuffer(44 + n * ch * 2));
+  const ws = (p, s) => { for (let i = 0; i < s.length; i++) o.setUint8(p + i, s.charCodeAt(i)); };
+  ws(0, 'RIFF'); o.setUint32(4, 36 + n * ch * 2, true); ws(8, 'WAVE'); ws(12, 'fmt '); o.setUint32(16, 16, true); o.setUint16(20, 1, true); o.setUint16(22, ch, true);
+  o.setUint32(24, sr, true); o.setUint32(28, sr * ch * 2, true); o.setUint16(32, ch * 2, true); o.setUint16(34, 16, true); ws(36, 'data'); o.setUint32(40, n * ch * 2, true);
+  const d = [...Array(ch)].map((_, c) => buf.getChannelData(c)); let p = 44;
+  for (let i = 0; i < n; i++) for (let c = 0; c < ch; c++) { const v = Math.max(-1, Math.min(1, d[c][i])); o.setInt16(p, v < 0 ? v * 0x8000 : v * 0x7FFF, true); p += 2; }
+  return new Uint8Array(o.buffer);
+}
+
+/* ───────── playback ───────── */
+let actx = null, master = null, t0 = 0, perf0 = 0, running = false, BUF = null;
+const now = () => actx ? actx.currentTime - t0 : (performance.now() - perf0) / 1000;
+async function roll() {
+  try { actx = actx || new AudioContext(); await actx.resume(); BUF = BUF || await decodeAll(actx); } catch { actx = null; }
+  if (master) master.disconnect();
+  if (actx) { t0 = actx.currentTime + .1; master = buildAudio(actx, actx.destination, t0, BUF); } else perf0 = performance.now();
+  running = true; el('hint').style.opacity = 0;
+}
+function loop() { requestAnimationFrame(loop); const t = running ? Math.max(0, now()) : 0;
+  if (running && t > T.end + .6) { if (LOOP) roll(); else el('hint').style.opacity = RECORD ? 0 : 1; }
+  update(Math.min(t, T.end)); composer.render(); }
+
+await Promise.all([document.fonts.load('700 40px Sora'), document.fonts.load('500 20px "JetBrains Mono"'), document.fonts.load('600 40px "Noto Sans SC"', '冬至快乐团圆·')]);
+await document.fonts.ready;
+if (FRAMES) {
+  window.__film = { duration: T.end, size: [W, H], renderAt(t) { update(t); composer.render(); return true; },
+    async renderAudio() { const sr = 48000, oc = new OfflineAudioContext(2, Math.ceil(sr * (T.end + .2)), sr);
+      buildAudio(oc, oc.destination, 0, await decodeAll(oc)); const bytes = wavFromBuffer(await oc.startRendering()); let s = '';
+      for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000)); return btoa(s); } };
+  update(0); composer.render(); window.__filmReady = true;
+} else {
+  const ov = el('overlay');
+  ov.addEventListener('click', () => { ov.style.opacity = 0; setTimeout(() => ov.remove(), 500); roll(); }, { once: true });
+  addEventListener('keydown', e => { if (e.key === 'r' || e.key === 'R') { if (!el('overlay')) roll(); }
+    if (e.key === 'f' || e.key === 'F') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); });
+  loop();
+}
+</script>
+</body>
+</html>
