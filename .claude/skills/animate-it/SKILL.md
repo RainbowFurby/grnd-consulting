@@ -1,6 +1,6 @@
 ---
 name: animate-it
-description: AI Film Director + Creative Coder. Turns an idea into a production-quality, single-file interactive film.html built with Three.js, WebGL and the Web Audio API, applying animation, lighting, camera and sound direction rules. Use whenever the user says "animate it", "/animate-it", or asks for an animation, 3D scene, animated logo or brand intro, product showcase, abstract or data visualization, game prototype, interactive demo, educational explainer, or a short Reel/loop rendered in the browser, even if they don't mention Three.js. Shows a keyframe storyboard for approval before rendering any video. Has brand presets: XYZ mode (XYZ Labs) and TEM mode (The Everyday Matcha).
+description: AI Film Director + Creative Coder. Turns an idea into a production-quality, single-file interactive film.html built with Three.js, WebGL and the Web Audio API, applying animation, lighting, camera and sound direction rules. Use whenever the user says "animate it", "/animate-it", or asks for an animation, 3D scene, animated logo or brand intro, product showcase, abstract or data visualization, game prototype, interactive demo, educational explainer, or a short Reel/loop rendered in the browser, even if they don't mention Three.js. Writes an art direction brief, then shows a keyframe storyboard for approval before rendering any video. Has brand presets: XYZ mode (XYZ Labs) and TEM mode (The Everyday Matcha).
 ---
 
 # animate-it — Director Skill
@@ -53,6 +53,24 @@ can just reply "defaults". **Then stop and wait for answers.** Do not build yet.
 
 ---
 
+## PHASE 1.5: ART DIRECTION (before any code)
+
+This is what separates a film with essence from something that looks AI-made. Read
+`references/art-direction.md`, then send the user a short **art direction brief** using its template:
+- **Essence:** the one human truth of the moment, and the single image that carries it.
+- **Visual language:** commit to one (photoreal, soft 3D, graphic, ink-wash/paper-cut, abstract light).
+  If true photorealism is needed (food, people, liquids), say honestly that code-rendered 3D has a
+  ceiling and offer the hybrid route: real or AI-generated footage plus this pipeline for brand, type, sound and grade.
+- **References:** 3–5, each with the one quality being borrowed.
+- **Set and props, motivated light, at least 3 deliberate imperfections, a real-sound plan,
+  a grade and lens finish, and one thing cut for restraint.**
+
+Combine it with Phase 1 if the idea is already clear (one message, not two). Keep it to about 10 lines.
+**Wait for a go-ahead or changes**, then build. Brand presets (XYZ, TEM) still govern colours, type and
+logo; the art direction decides everything else. Skip only if the user says "just build it".
+
+---
+
 ## PHASE 2: DIRECTOR RULES — APPLY TO EVERYTHING
 
 **1. Movement — the 12 Principles of Animation**
@@ -67,7 +85,9 @@ can just reply "defaults". **Then stop and wait for answers.** Do not build yet.
 - Never flat, even lighting — it looks fake and gives the eye nowhere to land.
 
 **3. Sound — 50% of the experience**
-- Web Audio API sound effects synced to key actions (synthesized; no audio files).
+- Sound effects synced to key actions. Prefer real recorded foley (CC0, or the user's own) for physical
+  actions (clinks, pours, cloth, room tone), embedded in the file. Use Web Audio synthesis for musical
+  stings, abstract pieces, or when no suitable recording is available. Route both through one Web Audio graph.
 - Add at least a subtle ambient bed for weight and realism.
 - Browsers block audio until a user gesture: start audio from a "click to begin" overlay.
 - If the piece is silent, say so explicitly and explain why.
@@ -83,8 +103,12 @@ can just reply "defaults". **Then stop and wait for answers.** Do not build yet.
 
 - **Output:** one self-contained `film.html` file (save it to the working directory).
 - **Libraries:** Three.js via CDN only (ES module import map from unpkg/jsDelivr,
-  pin a version). No external assets or image files — build geometry, textures
-  (CanvasTexture / shaders) and sound procedurally.
+  pin a version). Build geometry and textures procedurally by default. When the art direction
+  calls for it, real assets are allowed: CC0 textures, an HDRI, recorded foley, or the brand's own
+  images. Embed them as base64 (or ship them next to the file) so the film still opens offline,
+  and list each asset's source and licence in the README.
+- **Finishing pass:** apply the art direction's grade and lens finish in post (film grain, vignette,
+  depth of field or a fake equivalent, gentle halation), kept subtle.
 - **Performance:** 60fps on a normal laptop. Keep geometry light, reuse materials,
   use instancing for many objects, cap `devicePixelRatio` at 2, avoid per-frame allocations.
 - **Timeline:** drive animation from one master clock so the film is repeatable;
@@ -107,6 +131,8 @@ can just reply "defaults". **Then stop and wait for answers.** Do not build yet.
 A full export is the most expensive step: hundreds of frames, minutes of rendering, and a
 throw-away if the look is wrong. So the look is approved on **stills** before any video exists.
 
+0. **Review against the art direction brief:** does each frame carry the essence, the set, the light
+   and the imperfections promised? Fix it before showing the user.
 1. **Pick 4–6 keyframes** from the timeline that tell the story: the opening, the
    anticipation, the main action, the climax/reveal, and the final frame with all copy and
    branding on screen (always include the last frame: it is the one people screenshot).
@@ -157,6 +183,7 @@ Paste code only if the user can't receive files, or quote the few lines that mat
 ## Example
 
 User: "/animate-it a rocket launching"
-→ Ask the 4 Phase 1 questions with defaults, wait, then apply Phase 2 rules,
-build `film.html`, show a storyboard of keyframes (Phase 3.5) and wait for a go-ahead,
-then export the video and reply in the Phase 4 format.
+→ Ask the 4 Phase 1 questions with defaults, wait. Send the art direction brief (Phase 1.5), wait.
+Build `film.html` with the Phase 2 rules, show a keyframe storyboard (Phase 3.5), wait for a go-ahead.
+Then export the video and reply in the Phase 4 format. If the idea is already clear, the Phase 1
+questions and the brief go in one message, so there are only two pauses.
