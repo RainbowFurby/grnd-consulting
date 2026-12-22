@@ -1,8 +1,8 @@
-# XYZ Labs · Happy Dongzhi: "团团圆圆 · Together, in full" (11s)
+# XYZ Labs · Happy Dongzhi: "The Bowl" (11.5s)
 
-Grains of light fill the hourglass, gather into one glowing tang yuan, which splits into four equal ones
-that drop into a porcelain bowl and drift together. Copy: "Wishing you a full table and a full year ahead." /
-"Happy Dongzhi" / 冬至快乐 · 团团圆圆, signed XYZ Labs, "Time, engineered."
+An empty Chinese porcelain bowl (blue-and-white bands in XYZ Indigo) with the XYZ mark at its base. A first drop,
+then warm ginger soup pours in and four tang yuan drop in one by one. Steam rises as the camera pulls back and the greeting appears:
+"Wishing you a full table and a full year ahead." / "Happy Dongzhi" / 冬至快乐 · 团团圆圆, signed XYZ Labs, "Time, engineered."
 
 - `film.html` opens in Chrome. Click "Roll it" (turns on sound). R = replay, F = fullscreen. `?record=reel` / `?record=landscape`, `?loop`.
 - `export.mjs` exports a frame-perfect MP4 with sound: `node export.mjs reel` or `node export.mjs landscape` (needs Playwright and ffmpeg).

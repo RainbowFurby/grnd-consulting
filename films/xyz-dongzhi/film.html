@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>XYZ Labs · Happy Dongzhi · 团团圆圆</title>
+<title>XYZ Labs · Happy Dongzhi · The Bowl</title>
 <!-- XYZ mode: Google Fonts (Sora, JetBrains Mono, and a small Noto Sans SC subset) is the one external load besides Three.js -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -20,13 +20,13 @@
   #stage { position: absolute; left: 50%; top: 50%; overflow: hidden; background: var(--ink); transform-origin: 50% 50%; }
   #stage canvas { display: block; width: 100%; height: 100%; }
   #vignette { position: absolute; inset: 0; pointer-events: none;
-              background: radial-gradient(ellipse at 50% 45%, transparent 48%, rgba(0,0,0,.62) 100%); }
-  #copy { position: absolute; left: 0; top: 0; width: 100%; text-align: center; pointer-events: none; --u: 4px; --k: 1; }
-  #wish { font-family: var(--sora); font-weight: 600; font-size: calc(var(--u) * 10.5 * var(--k)); letter-spacing: -0.02em;
+              background: radial-gradient(ellipse at 50% 42%, transparent 46%, rgba(0,0,0,.6) 100%); }
+  #copy { position: absolute; left: 0; top: 0; width: 100%; text-align: center; pointer-events: none; --u: 4px; }
+  #wish { font-family: var(--sora); font-weight: 600; font-size: calc(var(--u) * 5.6); letter-spacing: -0.02em;
           color: var(--g300); line-height: 1.3; opacity: 0; white-space: nowrap; }
-  #hd { margin-top: calc(var(--u) * 7 * var(--k)); font-family: var(--sora); font-weight: 700; font-size: calc(var(--u) * 18 * var(--k));
+  #hd { margin-top: calc(var(--u) * 4); font-family: var(--sora); font-weight: 700; font-size: calc(var(--u) * 9.6);
         letter-spacing: -0.03em; color: var(--paper); line-height: 1.05; opacity: 0; white-space: nowrap; }
-  #cjk { margin-top: calc(var(--u) * 3.6 * var(--k)); font-family: var(--cjk); font-weight: 600; font-size: calc(var(--u) * 11 * var(--k));
+  #cjk { margin-top: calc(var(--u) * 2.2); font-family: var(--cjk); font-weight: 600; font-size: calc(var(--u) * 5.8);
          letter-spacing: .3em; margin-right: -.3em; color: var(--g400); line-height: 1; opacity: 0; white-space: nowrap; }
   #foot { position: absolute; left: 0; right: 0; bottom: 6%; text-align: center; pointer-events: none; opacity: 0; --v: 4px; }
   #wordmark { display: inline-flex; align-items: baseline; gap: calc(var(--v) * 1.1); }
@@ -80,18 +80,18 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
-/* ───────────────────────── Timeline (seconds): "团团圆圆 · Together, in full" ─────────────────────────
-   0.0  the mark in the dark; the key light rises; grains of light pour through the pinch and fill the lower triangle
-   3.55 ANTICIPATION: the filled grains draw in, gathering themselves
-   3.8  they lift out and swirl down, converging into ONE glowing tang yuan (camera follows down, closer)
-   5.0  it is whole: a soft squash and settle
-   5.35 it widens (anticipation) and splits into four equal tang yuan
-   5.95 one after another they drop into the bowl: plop, ripple, bob (follow-through)
-   6.6  "Wishing you a full table and a full year ahead."  (camera eases back to the full picture)
-   7.1  the four drift closer together in the bowl
-   7.5  "Happy Dongzhi · 冬至快乐 · 团团圆圆"; 8.5 wordmark + "Time, engineered."; calm hold to 11s */
-const T = { pour0: 0.6, pour1: 3.0, antic: 3.55, gather: 3.8, whole: 5.0, split: 5.35, drop0: 5.95, wish: 6.6, nudge0: 7.1, nudge1: 7.9,
-            hd: 7.5, cjk: 7.95, foot: 8.5, down0: 3.5, down1: 5.2, back0: 6.0, back1: 7.6, end: 11.0 };
+/* ───────────────────────── Timeline (seconds): "The Bowl" ─────────────────────────
+   0.0  from above: an empty porcelain bowl, the XYZ mark at its base. A porcelain "ting" as it settles.
+   1.7  ANTICIPATION: a single drop falls first and plinks on the mark
+   2.1  the pour: warm ginger soup streams in; the level rises (and the pitch with it); the mark shows through the soup
+   4.45 the stream thins and ends; last drips
+   4.95 four tang yuan drop in, one after another: plop, ripple, bob (follow-through). Steam begins to rise.
+   5.6  the camera lifts and pulls back to a calm, low three-quarter view of the bowl on the table
+   6.9  "Wishing you a full table and a full year ahead."; 7.8 "Happy Dongzhi"; 8.25 冬至快乐 · 团团圆圆
+   8.9  XYZ Labs wordmark + "Time, engineered."; hold to 11.5s */
+const T = { ting: .25, drip: 1.7, dripHit: 1.98, pour0: 2.1, pourHit: 2.36, fill1: 4.75, tail0: 4.45, tailHit: 4.72,
+            drops: [4.95, 5.14, 5.33, 5.52], steam0: 5.1, steam1: 7.0, cam0: 5.6, cam1: 7.4,
+            wish: 6.9, hd: 7.8, cjk: 8.25, foot: 8.9, end: 11.5 };
 
 const params = new URLSearchParams(location.search);
 const FRAMES = params.has('frames');
@@ -104,17 +104,16 @@ const clamp01 = x => Math.min(1, Math.max(0, x));
 const norm = (t, a, b) => clamp01((t - a) / (b - a));
 const lerp = (a, b, k) => a + (b - a) * k;
 const easeOutQuad = k => 1 - (1 - k) * (1 - k);
+const easeInQuad = k => k * k;
 const easeOutCubic = k => 1 - Math.pow(1 - k, 3);
-const easeOutQuart = k => 1 - Math.pow(1 - k, 4);
 const easeInOutCubic = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
 const easeInOutSine = k => -(Math.cos(Math.PI * k) - 1) / 2;
 function mulberry32(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a);
   t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 
 /* ───────────────────────── Brand ───────────────────────── */
-const C = { ink: new THREE.Color('#0B0B0F'), paper: new THREE.Color('#FAFAFB'), mist: new THREE.Color('#C3C3CA'),
-            accent: new THREE.Color('#545FEC'), accentLight: new THREE.Color('#B9BDFF'), white: new THREE.Color('#FFFFFF'),
-            warm: new THREE.Color('#FFE6CC') };
+const C = { ink: new THREE.Color('#0B0B0F'), ink800: new THREE.Color('#141419'), paper: new THREE.Color('#FAFAFB'), mist: new THREE.Color('#C3C3CA'),
+            accent: new THREE.Color('#545FEC'), warm: new THREE.Color('#FFE6CC'), soup: new THREE.Color('#D9A04E') };
 
 /* ───────────────────────── Renderer ───────────────────────── */
 const stage = document.getElementById('stage');
@@ -126,103 +125,115 @@ renderer.toneMapping = THREE.NeutralToneMapping;
 stage.prepend(renderer.domElement);
 const scene = new THREE.Scene();
 scene.background = C.ink.clone();
-scene.fog = new THREE.FogExp2(C.ink, 0.024);
+scene.fog = new THREE.Fog(C.ink, 6, 16);
 const FOV = 30;
-const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 100);
+const camera = new THREE.PerspectiveCamera(FOV, 1, 0.05, 100);
 
-/* Lighting: one key that starts on the mark and follows the light down to the family; a rim; a soft warm fill on the tang yuan */
-scene.add(new THREE.HemisphereLight(0x8f98c8, 0x0b0b0f, 0.22));
-const key = new THREE.SpotLight(0xffffff, 0, 0, 0.5, 0.8, 0);
-key.position.set(-3.2, 4.2, 7); scene.add(key, key.target);
-const rim = new THREE.DirectionalLight(C.mist, 0); rim.position.set(2.5, 2, -4); scene.add(rim);
-const warmFill = new THREE.PointLight(C.warm, 0, 6, 1.2); warmFill.position.set(0, -1.6, 1.8); scene.add(warmFill);
+/* Lighting: one warm-white key from upper left (the brightest point lands in the bowl), a cool rim, a low warm fill */
+scene.add(new THREE.HemisphereLight(0x9aa0c8, 0x0b0b0f, 0.25));
+const key = new THREE.SpotLight(0xfff4ea, 0, 0, 0.62, 0.9, 0);
+key.position.set(-3, 6, 4); key.target.position.set(0, .5, 0); scene.add(key, key.target);
+const rim = new THREE.DirectionalLight(C.mist, 0); rim.position.set(3, 2.5, -4); scene.add(rim);
+const fill = new THREE.PointLight(C.warm, 0, 5, 1.4); fill.position.set(1.2, 1.4, 1.8); scene.add(fill);
 
-/* Faint stars and a low Indigo glow that rises as the family forms */
-{ const r = mulberry32(5), n = 380, p = new Float32Array(n * 3), ph = new Float32Array(n);
-  for (let i = 0; i < n; i++) { p[i*3] = (r()*2-1) * 16; p[i*3+1] = (r()*2-1) * 16 - 1; p[i*3+2] = -6 - r() * 2; ph[i] = r() * 6.28; }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('aPh', new THREE.BufferAttribute(ph, 1));
-  var stars = new THREE.Points(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false,
-    uniforms: { uT: { value: 0 }, uPR: { value: 1 }, uOp: { value: 0 } },
-    vertexShader: `attribute float aPh; uniform float uT, uPR; varying float vA;
-      void main(){ vA = .4 + .6 * (.5 + .5 * sin(uT * (1.1 + fract(aPh) * 1.9) + aPh)); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
-        gl_PointSize = (1.6 + 2. * fract(aPh * 7.)) * uPR; }`,
-    fragmentShader: `varying float vA; uniform float uOp; void main(){ float d = length(gl_PointCoord - .5);
-      gl_FragColor = vec4(vec3(.92, .94, 1.), smoothstep(.5, 0., d) * vA * uOp); }` }));
-  scene.add(stars); }
-const glowBg = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.ShaderMaterial({ transparent: true, depthWrite: false,
-  blending: THREE.AdditiveBlending, uniforms: { uA: { value: 0 }, uCol: { value: C.accent.clone() } },
-  vertexShader: `varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-  fragmentShader: `varying vec3 vW; uniform float uA; uniform vec3 uCol;
-    void main(){ float d = length(vec2(vW.x * .5, vW.y + 3.)); gl_FragColor = vec4(uCol * exp(-d * .7) * uA, 1.); }` }));
-glowBg.position.z = -5; scene.add(glowBg);
+/* The table: Ink 800, fading into the dark, with a soft contact shadow so the bowl sits, not floats */
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ color: C.ink800, roughness: .75 }));
+floor.rotation.x = -Math.PI / 2;   // (not added: the bowl sits on the void with a contact shadow, XYZ-minimal)
+function radial(stops, size = 256) { const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d');
+  const r = g.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2); for (const [o, s] of stops) r.addColorStop(o, s);
+  g.fillStyle = r; g.fillRect(0, 0, size, size); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
+const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: radial([[0, 'rgba(0,0,0,.85)'], [.45, 'rgba(0,0,0,.45)'], [1, 'rgba(0,0,0,0)']]),
+  transparent: true, depthWrite: false }));
+shadow.rotation.x = -Math.PI / 2; shadow.position.y = .003; shadow.scale.setScalar(1.7); scene.add(shadow);
+const glowTex = radial([[0, 'rgba(255,255,255,1)'], [.3, 'rgba(255,255,255,.35)'], [1, 'rgba(255,255,255,0)']], 128);
 
-/* The mark: exact SVG geometry, pinch at the origin, no bevel, upright and still */
-function triGeo(s) { const sh = new THREE.Shape(); sh.moveTo(-0.84, s * 0.92); sh.lineTo(0.84, s * 0.92); sh.lineTo(0, 0); sh.closePath();
-  const g = new THREE.ExtrudeGeometry(sh, { depth: 0.07, bevelEnabled: false }); g.translate(0, 0, -0.035); return g; }
-const topMat = new THREE.MeshStandardMaterial({ color: C.paper, roughness: .38, emissive: C.paper, emissiveIntensity: .1 });
-const botMat = new THREE.MeshStandardMaterial({ color: C.accent, roughness: .32, emissive: C.accent, emissiveIntensity: .1 });
-scene.add(new THREE.Mesh(triGeo(1), topMat), new THREE.Mesh(triGeo(-1), botMat));
-
-/* The bowl: simple porcelain. Paper outside, Ink inside (so the tang yuan read), a thin Indigo rim. */
-const GROUND = -2.5, BZ = 0.3, SOUPY = GROUND + 0.44, TR = 0.19;
-const O1 = new THREE.Vector3(0, GROUND + 1.15, BZ);
+/* The bowl: porcelain, Paper inside and out, a thin Indigo rim */
 const v2 = a => a.map(([x, y]) => new THREE.Vector2(x, y));
-const bowl = new THREE.Group(); bowl.position.set(0, GROUND, BZ); scene.add(bowl);
-const bowlOut = new THREE.Mesh(new THREE.LatheGeometry(v2([[0, 0], [.38, 0], [.41, .05], [.56, .12], [.78, .28], [.91, .45], [.95, .56]]), 96),
-  new THREE.MeshStandardMaterial({ color: C.paper, roughness: .28, side: THREE.DoubleSide, emissive: C.paper, emissiveIntensity: .03 }));
-const bowlIn = new THREE.Mesh(new THREE.LatheGeometry(v2([[.92, .56], [.87, .45], [.74, .31], [.5, .19], [0, .16]]), 96),
-  new THREE.MeshStandardMaterial({ color: new THREE.Color('#1E1E25'), roughness: .35, side: THREE.DoubleSide }));
-const rimRing = new THREE.Mesh(new THREE.TorusGeometry(.935, .017, 12, 160),
-  new THREE.MeshStandardMaterial({ color: C.accent, emissive: C.accent, emissiveIntensity: .45, roughness: .4 }));
-rimRing.rotation.x = Math.PI / 2; rimRing.position.y = .56;
-const soup = new THREE.Mesh(new THREE.CircleGeometry(.87, 96), new THREE.MeshStandardMaterial({ color: new THREE.Color('#2A2A33'), roughness: .12, metalness: .15 }));
-soup.rotation.x = -Math.PI / 2; soup.position.y = .44;
-bowl.add(bowlOut, bowlIn, rimRing, soup);
+const INNER = [[.895, 1.0], [.865, .95], [.8, .78], [.68, .52], [.5, .3], [.37, .196], [0, .19]];
+const porcelain = new THREE.MeshStandardMaterial({ color: C.paper, roughness: .22, side: THREE.DoubleSide, emissive: C.paper, emissiveIntensity: .02 });
+const bowl = new THREE.Group(); scene.add(bowl);
+bowl.add(new THREE.Mesh(new THREE.LatheGeometry(v2([[0, .1], [.27, .1], [.28, .015], [.3, 0], [.36, 0], [.375, .1], [.46, .17], [.62, .33], [.76, .56], [.855, .8], [.9, .95], [.925, 1.0]]), 128), porcelain));
+/* blue-and-white touch: two fine Indigo bands under the lip, one on the foot */
+const bandMat = new THREE.MeshStandardMaterial({ color: C.accent, emissive: C.accent, emissiveIntensity: .3, roughness: .4 });
+for (const [y, r, w] of [[.9, .892, .007], [.86, .88, .004], [.06, .375, .006]]) { const b = new THREE.Mesh(new THREE.TorusGeometry(r, w, 8, 160), bandMat); b.rotation.x = Math.PI / 2; b.position.y = y; bowl.add(b); }
+bowl.add(new THREE.Mesh(new THREE.LatheGeometry(v2(INNER), 128), porcelain));
+const rimRing = new THREE.Mesh(new THREE.TorusGeometry(.91, .016, 12, 160), new THREE.MeshStandardMaterial({ color: C.accent, emissive: C.accent, emissiveIntensity: .45, roughness: .4 }));
+rimRing.rotation.x = Math.PI / 2; rimRing.position.y = 1.0; bowl.add(rimRing);
+const innerR = y => { for (let i = 0; i < INNER.length - 1; i++) { const [r0, y0] = INNER[i], [r1, y1] = INNER[i + 1];
+  if (y <= y0 && y >= y1) return lerp(r1, r0, (y - y1) / (y0 - y1)); } return 0; };
+
+/* The XYZ mark at the base of the bowl: exact geometry, the "on light" colourway (Ink top, Indigo bottom), upright to camera */
+const markTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 1024; const g = c.getContext('2d');
+  const s = 1024 * .62 / 120, ox = 512 - 50 * s, oy = 512 - 60 * s;
+  const poly = (pts, col) => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(ox + x * s, oy + y * s) : g.moveTo(ox + x * s, oy + y * s)); g.closePath(); g.fillStyle = col; g.fill(); };
+  poly([[8, 14], [92, 14], [50, 60]], '#0B0B0F'); poly([[8, 106], [92, 106], [50, 60]], '#545FEC');
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; })();
+const markMat = new THREE.MeshBasicMaterial({ map: markTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+const mark = new THREE.Mesh(new THREE.PlaneGeometry(.78, .78), markMat);
+mark.rotation.x = -Math.PI / 2; mark.position.y = .2; bowl.add(mark);
+
+/* Soup: translucent warm ginger syrup; the mark stays softly visible beneath it */
+const SOUP_TOP = .85;
+const soupMat = new THREE.MeshStandardMaterial({ color: C.soup, roughness: .12, metalness: .05, transparent: true, opacity: .62, depthWrite: false,
+  emissive: new THREE.Color('#6b4a22'), emissiveIntensity: .25 });
+const soup = new THREE.Mesh(new THREE.CircleGeometry(1, 96), soupMat);
+soup.rotation.x = -Math.PI / 2; soup.visible = false; bowl.add(soup);
+
+/* Pour stream (flowing streak texture) and the first drop */
+const streakTex = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 256; const g = c.getContext('2d'), r = mulberry32(4);
+  g.fillStyle = '#E2B56E'; g.fillRect(0, 0, 64, 256);
+  for (let i = 0; i < 40; i++) { const x = r() * 64, y = r() * 256, l = 30 + r() * 120; g.fillStyle = `rgba(255,240,215,${.15 + r() * .3})`; g.fillRect(x, y, 1 + r() * 2, l); g.fillRect(x, y - 256, 1 + r() * 2, l); }
+  const grd = g.createLinearGradient(0, 0, 64, 0); grd.addColorStop(.25, 'rgba(255,250,240,0)'); grd.addColorStop(.38, 'rgba(255,250,240,.55)'); grd.addColorStop(.5, 'rgba(255,250,240,0)');
+  g.fillStyle = grd; g.fillRect(0, 0, 64, 256);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; })();
+const streamMat = new THREE.MeshStandardMaterial({ map: streakTex, color: C.soup, roughness: .1, transparent: true, opacity: .85, emissive: new THREE.Color('#8a5c24'), emissiveIntensity: .5 });
+const stream = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 24, 1, true), streamMat); stream.visible = false; scene.add(stream);
+const drop = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), streamMat); drop.visible = false; scene.add(drop);
+const STREAM_TOP = 5.0, SX = .06, SZ = -.04;
+
+/* Ripples on the surface: from the drop, the pour, the drips, and each tang yuan (all stateless) */
+const rippleSrc = [{ s: T.dripHit, x: SX, z: SZ, a: .5, onBase: true }];
+for (let s = T.pourHit; s < T.tailHit; s += .22) rippleSrc.push({ s, x: SX, z: SZ, a: .3 });
+[T.tailHit + .2, T.tailHit + .45].forEach(s => rippleSrc.push({ s, x: SX, z: SZ, a: .3 }));
+const SPOTS = [[-.36, .1], [.04, -.3], [.4, .06], [-.02, .4]];
+T.drops.forEach((s, i) => rippleSrc.push({ s, x: SPOTS[i][0], z: SPOTS[i][1], a: .55 }));
+const ripples = rippleSrc.map(r => { const m = new THREE.Mesh(new THREE.RingGeometry(.88, 1, 64), new THREE.MeshBasicMaterial({ color: C.paper, transparent: true, opacity: 0, depthWrite: false }));
+  m.rotation.x = -Math.PI / 2; bowl.add(m); return { ...r, m }; });
 
 /* Tang yuan: four equal, Paper white, softly glowing */
-const sphere = new THREE.SphereGeometry(1, 48, 32);
-function glowTexture() { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
-  const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.3, 'rgba(255,255,255,.35)'); r.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = r; g.fillRect(0, 0, 128, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
-const glowTex = glowTexture();
-const ballMat = new THREE.MeshStandardMaterial({ color: C.paper, roughness: .55, emissive: C.paper, emissiveIntensity: .16 });
-const mkHalo = () => { const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: C.warm, transparent: true,
-  blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 })); scene.add(h); return h; };
-const orb = new THREE.Mesh(sphere, ballMat); orb.visible = false; scene.add(orb); const orbHalo = mkHalo();
-const AIR = [[-.8, .02], [-.27, .2], [.27, .2], [.8, .02]];          // where each pops to when the orb splits
-const SPOTS = [[-.4, .06], [.02, -.3], [.42, .1], [0, .38]];          // where each floats in the bowl (x, z)
-const balls = SPOTS.map(([sx, sz], i) => ({ sx, sz, ax: AIR[i][0], ay: AIR[i][1], td: T.drop0 + i * .17,
-  mesh: (() => { const m = new THREE.Mesh(sphere, ballMat); m.visible = false; scene.add(m); return m; })(), halo: mkHalo(),
-  ripple: (() => { const r = new THREE.Mesh(new THREE.RingGeometry(.9, 1, 64), new THREE.MeshBasicMaterial({ color: C.paper, transparent: true, depthWrite: false, opacity: 0 }));
-    r.rotation.x = -Math.PI / 2; r.position.y = .445; bowl.add(r); return r; })() }));
+const TR = .16;
+const ballMat = new THREE.MeshStandardMaterial({ color: C.paper, roughness: .55, emissive: C.paper, emissiveIntensity: .12 });
+const balls = SPOTS.map(([x, z], i) => { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), ballMat); m.visible = false; bowl.add(m);
+  const h = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: C.warm, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 }));
+  bowl.add(h); return { x, z, td: T.drops[i], m, h }; });
 
-/* Grains: pour through the pinch, rest in the lower triangle, then lift and swirl into the first tang yuan */
-const rnd = mulberry32(1222), N = 170, grains = [];
-for (let i = 0; i < N; i++) {
-  const y0 = .14 + .6 * rnd(), yb = -(.18 + .66 * rnd());
-  grains.push({ s: T.pour0 + (T.pour1 - T.pour0) * (i / N) + rnd() * .04, life: .85 + .2 * rnd(),
-    x0: (rnd() * 2 - 1) * y0 * .913 * .85, y0, xb: (rnd() * 2 - 1) * -yb * .913 * .8, yb,
-    G: T.gather + rnd() * .55, tr: 1.0 + rnd() * .3, sw: rnd() < .5 ? -1 : 1, ph: rnd() * 6.28,
-    tx: (rnd() * 2 - 1) * .1, ty: (rnd() * 2 - 1) * .1, sz: .7 + .6 * rnd() });
-}
-const gPos = new Float32Array(N * 3), gCol = new Float32Array(N * 3), gA = new Float32Array(N), gS = new Float32Array(N);
-const gGeo = new THREE.BufferGeometry();
-gGeo.setAttribute('position', new THREE.BufferAttribute(gPos, 3)); gGeo.setAttribute('aColor', new THREE.BufferAttribute(gCol, 3));
-gGeo.setAttribute('aAlpha', new THREE.BufferAttribute(gA, 1)); gGeo.setAttribute('aSize', new THREE.BufferAttribute(gS, 1));
-const gMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uScale: { value: 1 } },
-  vertexShader: `attribute vec3 aColor; attribute float aAlpha; attribute float aSize; uniform float uScale; varying vec3 vC; varying float vA;
-    void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * mv; gl_PointSize = .026 * aSize * uScale / -mv.z; vC = aColor; vA = aAlpha; }`,
-  fragmentShader: `varying vec3 vC; varying float vA; void main(){ float a = smoothstep(.5, .12, length(gl_PointCoord - .5)) * vA; if (a < .01) discard; gl_FragColor = vec4(vC, a); }` });
-const grainPts = new THREE.Points(gGeo, gMat); grainPts.frustumCulled = false; scene.add(grainPts);
+/* Steam: curling fbm wisps rising off the soup */
+const steam = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.8), new THREE.ShaderMaterial({ transparent: true, depthWrite: false,
+  uniforms: { uT: { value: 0 }, uOp: { value: 0 } },
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
+  fragmentShader: `float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float n(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f*f*(3.-2.*f); return mix(mix(h(i), h(i+vec2(1,0)), u.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), u.x), u.y); }
+    float fbm(vec2 p){ float s = 0., a = .5; for (int i = 0; i < 5; i++){ s += a * n(p); p *= 2.03; a *= .5; } return s; }
+    varying vec2 vUv; uniform float uT, uOp;
+    void main(){ vec2 p = vUv; float sway = sin(p.y * 3.2 - uT * .9) * .08 * p.y;
+      float colm = smoothstep(.42, .0, abs(p.x - .5 + sway));
+      float v = fbm(vec2(p.x * 3.4 + sway * 4., p.y * 2.6 - uT * .42)) * .75 + fbm(vec2(p.x * 6. - uT * .1, p.y * 5. - uT * .7)) * .35;
+      float a = smoothstep(.45, .8, v) * colm * smoothstep(0., .18, p.y) * smoothstep(1., .4, p.y) * uOp;
+      gl_FragColor = vec4(vec3(1., .985, .95), a * .22); }` }));
+steam.position.set(0, .85 + .9, 0); scene.add(steam);
+
+/* A low Indigo glow behind the bowl (the accent, used sparingly) */
+const back = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: C.accent, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 }));
+back.position.set(0, .5, -1.6); back.scale.set(6, 3.6, 1); scene.add(back);
 
 /* Post */
 const composer = new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene, camera));
-const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .2, .5, .9);
+const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), .15, .5, .92);
 composer.addPass(bloom);
 composer.addPass(new OutputPass());
 
-let D = 12;
+let D = 6, TY = -.5, D0 = 3, D1 = 3.5;
 function resize() {
   [W, H] = RECORD && SIZES[RECORD] ? SIZES[RECORD] : [innerWidth, innerHeight];
   stage.style.width = W + 'px'; stage.style.height = H + 'px';
@@ -231,119 +242,96 @@ function resize() {
   const pr = RECORD ? 1 : Math.min(devicePixelRatio, 2);
   renderer.setPixelRatio(pr); renderer.setSize(W, H, false); composer.setPixelRatio(pr); composer.setSize(W, H);
   camera.aspect = W / H; camera.updateProjectionMatrix();
-  const Hv = Math.max(6.7, 3.7 / camera.aspect), th = 2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2));
-  D = Hv / th;
-  gMat.uniforms.uScale.value = H * pr / th; stars.material.uniforms.uPR.value = pr;
+  const th = 2 * Math.tan(THREE.MathUtils.degToRad(FOV / 2)), Hv = Math.max(3.6, 2.9 / camera.aspect);
+  D = Hv / th; TY = .5 - .16 * Hv;
+  D0 = Math.max(2.25 / (th * camera.aspect), 2.05 / th); D1 = D0 * 1.12;   // opening: the bowl fills the frame from above
+                       // bowl sits in the upper part; copy and wordmark below
   document.getElementById('foot').style.setProperty('--v', Math.min(W, H) / (camera.aspect > 1 ? 96 : 72) + 'px');
-  document.getElementById('copy').style.setProperty('--k', camera.aspect > 1 ? .78 : 1);
 }
 addEventListener('resize', resize); resize();
 
 /* ───────────────────────── Update (pure function of t) ───────────────────────── */
-const tmp = new THREE.Vector3(), tgt = new THREE.Vector3();
+const tmp = new THREE.Vector3();
 const el = id => document.getElementById(id);
 const copyEl = el('copy'), wishEl = el('wish'), hdEl = el('hd'), cjkEl = el('cjk'), footEl = el('foot');
-function project(x, y, z = 0) { tmp.set(x, y, z).project(camera); return [(tmp.x * .5 + .5) * W, (-tmp.y * .5 + .5) * H]; }
+function project(x, y, z) { tmp.set(x, y, z).project(camera); return [(tmp.x * .5 + .5) * W, (-tmp.y * .5 + .5) * H]; }
+const level = t => lerp(.2, SOUP_TOP, easeInOutSine(norm(t, T.pourHit, T.fill1)));
 
 function update(t) {
-  // Camera: medium on the mark → follows the light down for the gathering (closer) → eases back to the whole picture
-  const dn = easeInOutCubic(norm(t, T.down0, T.down1)), bk = easeInOutCubic(norm(t, T.back0, T.back1));
-  const ty = lerp(lerp(.1, -1.75, dn), -1.95, bk);
-  const dist = D * lerp(lerp(lerp(.78, .7, easeOutQuad(norm(t, 0, T.down0))), .62, dn), 1.0, bk) * lerp(1, .97, easeOutQuad(norm(t, T.back1, T.end)));
-  const az = lerp(-.28, 0, easeOutCubic(norm(t, 0, 8))), elv = lerp(lerp(.1, .34, dn), .24, bk);
+  // Camera: overhead into the empty bowl → widen for the pour → lift back to a low three-quarter view
+  const a = easeInOutCubic(norm(t, T.pour0 - .3, T.cam0)), b = easeInOutCubic(norm(t, T.cam0, T.cam1));
+  const dist = lerp(lerp(lerp(D0 * 1.08, D0, easeOutQuad(norm(t, 0, 2))), D1, a), D, b) * lerp(1, .97, easeOutQuad(norm(t, T.cam1, T.end)));
+  const elv = lerp(lerp(1.18, .95, a), .36, b), az = lerp(-.22, 0, easeOutCubic(norm(t, 0, T.cam1)));
+  const ty = lerp(.4, TY, b);
   camera.position.set(Math.sin(az) * Math.cos(elv) * dist, ty + Math.sin(elv) * dist, Math.cos(az) * Math.cos(elv) * dist);
   camera.lookAt(0, ty, 0); camera.updateMatrixWorld();
 
-  // Light: key rises on the mark, then its target follows the light down to the family; warmth arrives with the tang yuan
-  const up = easeInOutCubic(norm(t, 0, 1.6));
-  key.intensity = 2.4 * up; rim.intensity = 1.3 * up;
-  key.target.position.set(0, lerp(0, O1.y, dn), 0); key.target.updateMatrixWorld();
-  const fam = easeOutCubic(norm(t, 4.3, 6.5));
-  warmFill.intensity = 2.2 * fam;
-  glowBg.material.uniforms.uA.value = .09 * fam;
-  stars.material.uniforms.uT.value = t; stars.material.uniforms.uOp.value = up * .9;
-  const fill = easeOutCubic(norm(t, T.pour0 + .5, T.pour1 + .8)), drain = easeInOutCubic(norm(t, T.gather, T.whole));
-  botMat.emissiveIntensity = .1 + .32 * fill * (1 - drain);
+  const up = easeInOutCubic(norm(t, 0, 1.4));
+  key.intensity = 2.6 * up; rim.intensity = 1.2 * up; fill.intensity = 1.2 * up;
+  back.material.opacity = .12 * easeInOutCubic(norm(t, T.cam0, T.cam1 + .5));
 
-  // Grains
-  const draw = easeOutCubic(norm(t, T.antic, T.gather));
-  for (let i = 0; i < N; i++) { const g = grains[i]; let x = 0, y = 0, z = .1, a = 0, col = C.accent;
-    const u = (t - g.s) / g.life;
-    if (u > 0 && u < 1) {
-      if (u < .45) { const e = (u / .45) ** 2; x = lerp(g.x0, 0, e); y = lerp(g.y0, 0, e); col = C.accent; }
-      else { const e = easeOutCubic((u - .45) / .55); x = g.xb * e; y = g.yb * e; col = C.accentLight; }
-      a = Math.min(1, u / .1) * .9;
-    } else if (u >= 1 && t < g.G) {                       // resting in the lower triangle; then draws in (anticipation)
-      x = lerp(g.xb, 0, .14 * draw); y = lerp(g.yb, -.55, .14 * draw) + .006 * Math.sin(t * 3 + g.ph); col = C.accentLight; a = .9;
-    } else if (t >= g.G && t < g.G + g.tr) {             // lift and swirl into the first tang yuan
-      const p = norm(t, g.G, g.G + g.tr), e = easeInOutCubic(p);
-      const sx = lerp(g.xb, 0, .14), sy = lerp(g.yb, -.55, .14), ex = O1.x + g.tx, ey = O1.y + g.ty;
-      const ang = g.ph + g.sw * e * Math.PI * 1.3, rad = Math.sin(Math.PI * e) * .5;
-      x = lerp(sx, ex, e) + Math.cos(ang) * rad; y = lerp(sy, ey, e) + Math.sin(ang) * rad * .6; z = lerp(.1, O1.z + .2, e);
-      col = C.white; a = .95 * (1 - norm(p, .78, 1));
-    }
-    gPos[i*3] = x; gPos[i*3+1] = y; gPos[i*3+2] = z; gCol[i*3] = col.r; gCol[i*3+1] = col.g; gCol[i*3+2] = col.b; gA[i] = a; gS[i] = g.sz; }
-  for (const k of ['position', 'aColor', 'aAlpha', 'aSize']) gGeo.attributes[k].needsUpdate = true;
+  // The first drop (anticipation)
+  if (t > T.drip && t < T.dripHit) { const e = easeInQuad(norm(t, T.drip, T.dripHit)); drop.visible = true;
+    drop.position.set(SX, lerp(3.0, .2, e), SZ); drop.scale.set(.028, .028 * (1 + .5 * e), .028); } else drop.visible = false;
 
-  // ONE tang yuan grows with the light it gathers (radius ∝ cube root), settles, then splits into four equal ones
-  const mass = easeInOutSine(norm(t, 4.25, T.whole));
-  if (t < T.split + .05) {
-    let r = .3 * Math.cbrt(mass), sx = 1, sy = 1; const k = t - T.whole;
-    if (k > 0) { const w = Math.exp(-k * 6) * Math.sin(k * 22); sx = 1 + .08 * w; sy = 1 - .1 * w; }
-    if (t > T.split - .12) { const q = norm(t, T.split - .12, T.split); sx *= 1 + .12 * q; sy *= 1 - .08 * q; }   // anticipation: it widens before splitting
-    orb.visible = r > .005; orb.position.copy(O1); orb.scale.set(r * sx, r * sy, r * sx);
-    orbHalo.position.set(O1.x, O1.y, O1.z - .2); orbHalo.scale.setScalar(r * 5); orbHalo.material.opacity = .25 * norm(r, .02, .15);
-  } else { orb.visible = false; orbHalo.material.opacity = 0; }
-  const lean = lerp(1, .9, easeInOutCubic(norm(t, T.nudge0, T.nudge1)));   // together: they drift closer in the bowl
-  balls.forEach((b, i) => {
-    if (t < T.split) { b.mesh.visible = false; b.halo.material.opacity = 0; b.ripple.material.opacity = 0; return; }
-    let x, y, z, sx = 1, sy = 1;
-    const pop = norm(t, T.split, T.split + .4), pe = easeOutCubic(pop);
-    const r = TR * lerp(.75, 1, pe);
-    const fall0 = b.td - .42;
-    const restX = b.sx * lean, restZ = BZ + b.sz * lean, restY = SOUPY + r * .5;
-    if (t < fall0) {                                           // pop outward, hover with a breath; lift a touch before dropping
-      x = O1.x + b.ax * pe; y = O1.y + b.ay * pe + .02 * Math.sin(t * 3 + i); z = O1.z;
-      y += .07 * easeOutCubic(norm(t, fall0 - .22, fall0));
-    } else if (t < b.td) {                                     // fall into the bowl (gravity)
-      const e = norm(t, fall0, b.td), g = e * e;
-      x = lerp(O1.x + b.ax, restX, easeOutCubic(e)); z = lerp(O1.z, restZ, e);
-      y = lerp(O1.y + b.ay + .07, restY, g); sy = 1 + .1 * g; sx = 1 - .05 * g;
-    } else {                                                    // plop: squash, bob, then float and breathe
-      const k = t - b.td, w = Math.exp(-k * 6) * Math.sin(k * 20);
-      x = restX; z = restZ; y = restY - .03 * w + .006 * Math.sin(t * 1.7 + i * 1.4) * norm(k, .5, 1.5);
-      sx = 1 + .1 * Math.exp(-k * 9); sy = 1 - .12 * Math.exp(-k * 9);
-    }
-    b.mesh.visible = true; b.mesh.position.set(x, y, z); b.mesh.scale.set(r * sx, r * sy, r * sx);
-    b.halo.position.set(x, y, z - .15); b.halo.scale.setScalar(r * 4.5); b.halo.material.opacity = .2;
-    const q = norm(t, b.td, b.td + 1.1); b.ripple.position.x = restX; b.ripple.position.z = restZ - BZ;
-    const rs = .08 + .32 * easeOutCubic(q); b.ripple.scale.set(rs, rs, 1); b.ripple.material.opacity = t > b.td && q < 1 ? .5 * (1 - q) : 0;
+  // The pour: front falls, flows, tail follows; level rises
+  const L = level(t);
+  const front = lerp(STREAM_TOP, L, easeInQuad(norm(t, T.pour0, T.pourHit)));
+  const tail = lerp(STREAM_TOP, L, easeInQuad(norm(t, T.tail0, T.tailHit)));
+  if (t > T.pour0 && t < T.tailHit) {
+    const len = Math.max(.001, tail - front), thin = lerp(1, .45, norm(t, T.tail0 - .3, T.tail0));
+    stream.visible = true; stream.position.set(SX, (front + tail) / 2, SZ);
+    stream.scale.set(.028 * thin * (1 + .06 * Math.sin(t * 23)), len, .028 * thin);
+    streakTex.offset.y = t * 3.2; streakTex.repeat.set(1, len * .6);
+  } else stream.visible = false;
+  const filled = t > T.pourHit;
+  soup.visible = filled;
+  if (filled) { soup.position.y = L; soup.scale.setScalar(innerR(L) - .004); soupMat.opacity = lerp(.35, .62, norm(L, .17, .35)); }
+
+  // Ripples
+  for (const r of ripples) { const k = t - r.s, q = norm(k, 0, 1.0);
+    if (k > 0 && q < 1) { const y = r.onBase ? .202 : level(t) + .002; const rs = (.04 + .32 * easeOutCubic(q)) * (r.onBase ? .5 : 1);
+      r.m.position.set(r.x, filled && !r.onBase ? L + .002 : y, r.z); r.m.scale.set(rs, rs, 1); r.m.material.opacity = (r.onBase && filled) ? 0 : r.a * (1 - q); }
+    else r.m.material.opacity = 0; }
+
+  // Tang yuan: drop from above (gravity), plop, squash, bob, then float and breathe
+  balls.forEach((bl, i) => {
+    const f0 = bl.td - .5;
+    if (t < f0) { bl.m.visible = false; bl.h.material.opacity = 0; return; }
+    let y, sx = 1, sy = 1; const rest = SOUP_TOP + TR * .2;
+    if (t < bl.td) { const e = norm(t, f0, bl.td); y = lerp(3.6, rest, easeInQuad(e)); sy = 1 + .12 * e; sx = 1 - .05 * e; }
+    else { const k = t - bl.td, w = Math.exp(-k * 6) * Math.sin(k * 20);
+      y = rest - .025 * w + .005 * Math.sin(t * 1.7 + i * 1.4) * norm(k, .5, 1.5); sx = 1 + .12 * Math.exp(-k * 9); sy = 1 - .14 * Math.exp(-k * 9); }
+    bl.m.visible = true; bl.m.position.set(bl.x, y, bl.z); bl.m.scale.set(TR * sx, TR * sy, TR * sx);
+    bl.h.position.set(bl.x, y, bl.z - .05); bl.h.scale.setScalar(TR * 4); bl.h.material.opacity = .16;
   });
-  bloom.strength = .2 + .2 * Math.exp(-Math.max(0, t - T.whole) * 3) * (t > T.whole ? 1 : 0);
+
+  // Steam
+  steam.material.uniforms.uT.value = t; steam.material.uniforms.uOp.value = easeInOutSine(norm(t, T.steam0, T.steam1));
+  steam.quaternion.copy(camera.quaternion);   // always faces the camera
 
   // Copy, anchored under the bowl
-  const [mx, mTop] = project(0, .92), [, mBot] = project(0, -.92), u = (mBot - mTop) / 100;
-  const [, gy] = project(0, GROUND - .02, BZ + .41);
-  copyEl.style.setProperty('--u', u + 'px'); copyEl.style.transform = `translate(${mx - W / 2}px, ${gy + 6 * u}px)`;
+  const [cx, cy] = project(0, 0, .45), [lx] = project(-.95, 1.0, 0), [rx] = project(.95, 1.0, 0), u = (rx - lx) / 100;
+  copyEl.style.setProperty('--u', u + 'px'); copyEl.style.transform = `translate(${cx - W / 2}px, ${cy + 6 * u}px)`;
   const w1 = easeOutCubic(norm(t, T.wish, T.wish + .9)), h1 = easeOutCubic(norm(t, T.hd, T.hd + .9)), c1 = easeOutCubic(norm(t, T.cjk, T.cjk + .9));
-  wishEl.style.opacity = w1; wishEl.style.transform = `translateY(${(1 - w1) * 4 * u}px)`;
-  hdEl.style.opacity = h1; hdEl.style.transform = `translateY(${(1 - h1) * 5 * u}px)`;
-  cjkEl.style.opacity = c1; cjkEl.style.letterSpacing = lerp(.6, .3, easeOutQuart(norm(t, T.cjk, T.cjk + 1.3))) + 'em';
-  cjkEl.style.marginRight = '-' + cjkEl.style.letterSpacing;
+  wishEl.style.opacity = w1; wishEl.style.transform = `translateY(${(1 - w1) * 3 * u}px)`;
+  hdEl.style.opacity = h1; hdEl.style.transform = `translateY(${(1 - h1) * 3 * u}px)`;
+  cjkEl.style.opacity = c1; const ls = lerp(.6, .3, easeOutCubic(norm(t, T.cjk, T.cjk + 1.3)));
+  cjkEl.style.letterSpacing = ls + 'em'; cjkEl.style.marginRight = -ls + 'em';
   const fo = easeOutCubic(norm(t, T.foot, T.foot + 1)); footEl.style.opacity = fo; footEl.style.transform = `translateY(${(1 - fo) * 10}px)`;
 }
 
-/* ───────────────────────── Sound: warm, intimate; every tang yuan is a note ───────────────────────── */
+/* ───────────────────────── Sound ───────────────────────── */
 const mf = m => 440 * Math.pow(2, (m - 69) / 12);
 function buildAudio(ctx, dest, t0) {
-  const R = mulberry32(8);
+  const R = mulberry32(9);
   const master = ctx.createGain(); master.gain.value = .75;
   const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 3; master.connect(comp).connect(dest);
   const sr = ctx.sampleRate;
   const noise = ctx.createBuffer(1, sr * 2, sr); { const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = R() * 2 - 1; }
-  const ir = ctx.createBuffer(2, sr * 3, sr);
-  for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = (R() * 2 - 1) * Math.pow(1 - i / d.length, 3); }
-  const verb = ctx.createConvolver(); verb.buffer = ir; const wet = ctx.createGain(); wet.gain.value = .4; verb.connect(wet).connect(master);
+  const ir = ctx.createBuffer(2, sr * 2.6, sr);
+  for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < d.length; i++) d[i] = (R() * 2 - 1) * Math.pow(1 - i / d.length, 3.2); }
+  const verb = ctx.createConvolver(); verb.buffer = ir; const wet = ctx.createGain(); wet.gain.value = .35; verb.connect(wet).connect(master);
   const at = s => t0 + s;
   const env = (p, pts) => { p.setValueAtTime(pts[0][1], at(pts[0][0])); for (const [s, v, e] of pts.slice(1)) e ? p.exponentialRampToValueAtTime(v, at(s)) : p.linearRampToValueAtTime(v, at(s)); };
   const out = (node, dry = 1, send = 0, pan = 0) => { const p = ctx.createStereoPanner(); p.pan.value = pan; node.connect(p);
@@ -354,38 +342,45 @@ function buildAudio(ctx, dest, t0) {
   const bell = (s, m, v, pan = 0, send = .9) => { const g = ctx.createGain(); env(g.gain, [[s, .0001], [s + .008, v, 1], [s + 2.6, .0001, 1]]);
     osc('sine', mf(m), s, 2.7).connect(g); const o2 = osc('sine', mf(m) * 2.76, s, .6), g2 = ctx.createGain();
     env(g2.gain, [[s, .0001], [s + .005, v * .2, 1], [s + .5, .0001, 1]]); o2.connect(g2).connect(g); out(g, .6, send, pan); };
+  const plink = (s, f, v, pan = 0) => { const o = osc('sine', f * 1.8, s, .25); o.frequency.exponentialRampToValueAtTime(f, at(s + .04));
+    const g = ctx.createGain(); env(g.gain, [[s, .0001], [s + .003, v, 1], [s + .15, .0001, 1]]); o.connect(g); out(g, 1, .4, pan); };
 
-  // Bed: a low, warm drone (A1 + E2 + A2)
-  { const g = ctx.createGain(), lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; env(lp.frequency, [[0, 320], [5, 520], [8, 800]]);
+  // Room: a low warm drone
+  { const g = ctx.createGain(), lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; env(lp.frequency, [[0, 300], [6, 700]]);
     for (const [ty, f] of [['sine', 55], ['triangle', 82.41], ['sine', 110.4]]) osc(ty, f, 0, T.end + .5).connect(g);
-    env(g.gain, [[0, .0001], [1.5, .09, 1], [8.5, .085], [T.end + .4, .0001, 1]]); g.connect(lp); out(lp, 1, .15); }
-  // Pour: a soft high trickle + scattered ticks
-  { const n = noiseSrc(T.pour0, 3.2), bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 5000; bp.Q.value = 2;
-    const g = ctx.createGain(); env(g.gain, [[T.pour0, .0001], [T.pour0 + .5, .013, 1], [T.pour1 + .3, .01], [T.pour1 + 1, .0001, 1]]); n.connect(bp).connect(g); out(g, 1, .3);
-    for (let i = 0; i < 34; i++) { const s = T.pour0 + .3 + R() * (T.pour1 - T.pour0 + .5), n2 = noiseSrc(s, .02);
-      const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 5200 + R() * 3500; f.Q.value = 6;
-      const g2 = ctx.createGain(); env(g2.gain, [[s, .02 + R() * .02], [s + .012, .0001, 1]]); n2.connect(f).connect(g2); out(g2, 1, .5, R() * 1.2 - .6); } }
-  // Anticipation + gathering: an inhale, then a swirling rise that resolves into the first tang yuan
-  { const n = noiseSrc(T.antic - .1, 2), bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.2;
-    env(bp.frequency, [[T.antic - .1, 600], [T.gather, 400, 1], [T.whole - .1, 2600, 1]]);
-    const g = ctx.createGain(); env(g.gain, [[T.antic - .1, .0001], [T.gather, .025, 1], [T.whole - .2, .06, 1], [T.whole, .0001, 1]]);
-    n.connect(bp).connect(g); const p = out(g, 1, .4, -.5); p.pan.linearRampToValueAtTime(.5, at(T.whole)); }
-  // Whole: a soft round "bloom" (low sine + the first chord)
-  { const s = T.whole, b = osc('sine', 220, s, 1); b.frequency.exponentialRampToValueAtTime(110, at(s + .25));
-    const bg = ctx.createGain(); env(bg.gain, [[s, .0001], [s + .02, .22, 1], [s + .6, .0001, 1]]); b.connect(bg); out(bg, 1, .2);
+    env(g.gain, [[0, .0001], [1.2, .07, 1], [9.5, .07], [T.end + .4, .0001, 1]]); g.connect(lp); out(lp, 1, .1); }
+  // Porcelain "ting" as the bowl settles: inharmonic partials + a soft knock
+  { const s = T.ting; for (const [f, v, d] of [[2093, .05, 1.6], [3349, .03, 1.1], [4720, .018, .7]]) { const o = osc('sine', f, s, d + .1);
+      const g = ctx.createGain(); env(g.gain, [[s, .0001], [s + .004, v, 1], [s + d, .0001, 1]]); o.connect(g); out(g, .7, .6, -.1); }
+    const k = osc('sine', 180, s, .2); k.frequency.exponentialRampToValueAtTime(90, at(s + .08));
+    const kg = ctx.createGain(); env(kg.gain, [[s, .0001], [s + .004, .12, 1], [s + .15, .0001, 1]]); k.connect(kg); out(kg, 1, .1); }
+  // The first drop on bare porcelain: bright plink
+  plink(T.dripHit, 1700, .16, .05);
+  // The pour: splash on contact, then a filtered liquid noise whose resonance rises as the bowl fills
+  { const n = noiseSrc(T.pourHit, .15), hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1500;
+    const g = ctx.createGain(); env(g.gain, [[T.pourHit, .12], [T.pourHit + .14, .0001, 1]]); n.connect(hp).connect(g); out(g, 1, .3);
+    const n2 = noiseSrc(T.pourHit, T.tailHit - T.pourHit + .1), bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 3.5;
+    env(bp.frequency, [[T.pourHit, 420], [T.fill1, 1500, 1]]);
+    const g2 = ctx.createGain(); env(g2.gain, [[T.pourHit, .0001], [T.pourHit + .15, .11, 1], [T.tail0, .09], [T.tailHit, .0001, 1]]);
+    const lfo = osc('sine', 9, T.pourHit, T.tailHit - T.pourHit + .1), lg = ctx.createGain(); lg.gain.value = .025; lfo.connect(lg).connect(g2.gain);
+    n2.connect(bp).connect(g2); out(g2, 1, .3);
+    const n3 = noiseSrc(T.pourHit, T.tailHit - T.pourHit), lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 350;
+    const g3 = ctx.createGain(); env(g3.gain, [[T.pourHit, .0001], [T.pourHit + .2, .05, 1], [T.tailHit, .0001, 1]]); n3.connect(lp).connect(g3); out(g3, 1, 0); }
+  // Last drips into soup
+  plink(T.tailHit + .2, 900, .08, .05); plink(T.tailHit + .45, 1050, .06, .05);
+  // Tang yuan plops: each lands on a note of the chord
+  T.drops.forEach((s, i) => { const pan = SPOTS[i][0] * .8;
+    bell(s, [57, 61, 64, 69][i], .055, pan);
+    const p = osc('sine', 480, s, .3); p.frequency.exponentialRampToValueAtTime(150, at(s + .15));
+    const pg = ctx.createGain(); env(pg.gain, [[s, .0001], [s + .006, .2, 1], [s + .22, .0001, 1]]); p.connect(pg); out(pg, 1, .25, pan);
+    const n = noiseSrc(s, .12), bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1300; bp.Q.value = 1;
+    const ng = ctx.createGain(); env(ng.gain, [[s, .06], [s + .1, .0001, 1]]); n.connect(bp).connect(ng); out(ng, 1, .3, pan); });
+  // Steam: a breath of air; then a warm A-major pad as the camera rises
+  { const n = noiseSrc(T.steam0, 4), bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1100; bp.Q.value = .5;
+    const g = ctx.createGain(); env(g.gain, [[T.steam0, .0001], [T.steam1 - .5, .014, 1], [T.steam1 + 2, .0001, 1]]); n.connect(bp).connect(g); out(g, 1, .5);
     const pg = ctx.createGain(), lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1700;
-    for (const m of [57, 61, 64, 69]) { osc('sine', mf(m), s, 6.5).connect(pg); osc('triangle', mf(m) * 1.003, s, 6.5).connect(pg); }
-    env(pg.gain, [[s, .0001], [s + 1, .02, 1], [9.5, .017], [T.end + .4, .0001, 1]]); pg.connect(lp); out(lp, .7, .8); }
-  // The split: four quick notes of one chord. Each tang yuan then lifts (tiny tick) and plops into the bowl on its own note.
-  [69, 73, 76, 81].forEach((m, i) => bell(T.split + i * .045, m, .045, -.45 + i * .3));
-  balls.forEach((b, i) => { const s = b.td;
-    bell(s, [57, 61, 64, 69][i], .06, b.sx * .6);
-    const p = osc('sine', 520, s, .3); p.frequency.exponentialRampToValueAtTime(170, at(s + .14));
-    const pg = ctx.createGain(); env(pg.gain, [[s, .0001], [s + .006, .16, 1], [s + .22, .0001, 1]]); p.connect(pg); out(pg, 1, .3, b.sx * .6);
-    const n = noiseSrc(s, .12), lp = ctx.createBiquadFilter(); lp.type = 'bandpass'; lp.frequency.value = 1400; lp.Q.value = 1;
-    const ng = ctx.createGain(); env(ng.gain, [[s, .05], [s + .1, .0001, 1]]); n.connect(lp).connect(ng); out(ng, 1, .3, b.sx * .6); });
-  // Nudge closer: a tiny warm two-note figure
-  bell(T.nudge0 + .2, 64, .035, -.15); bell(T.nudge0 + .45, 69, .035, .15);
+    for (const m of [57, 61, 64, 69]) { osc('sine', mf(m), T.cam0, 6.5).connect(pg); osc('triangle', mf(m) * 1.003, T.cam0, 6.5).connect(pg); }
+    env(pg.gain, [[T.cam0, .0001], [T.cam1, .02, 1], [10, .017], [T.end + .4, .0001, 1]]); pg.connect(lp); out(lp, .7, .8); }
   // Greeting arpeggio and sign-off chime
   [57, 61, 64, 69, 73, 76].forEach((m, i) => bell(T.hd + i * .09, m, .05, -.4 + i * .16));
   [[81, .035], [88, .02]].forEach(([m, v]) => bell(T.foot + .1, m, v, 0, 1));
