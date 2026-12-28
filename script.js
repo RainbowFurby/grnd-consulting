@@ -1,13 +1,9 @@
-/* ============================================
-   GRND Consulting — Interactions
-   ui-ux-pro-max: §1 accessibility, §2 interaction,
-                  §7 animation, §8 forms
-   ============================================ */
+/* GRND Consulting: navigation, anchor scrolling and the contact form */
 
 (function () {
   'use strict';
 
-  // --- Respect prefers-reduced-motion (skill: §2 reduced-motion) ---
+  // --- Respect prefers-reduced-motion ---
   var prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // --- Dynamic footer year ---
@@ -18,78 +14,39 @@
   var nav = document.getElementById('nav');
 
   function onScroll() {
-    nav.classList.toggle('nav--scrolled', window.scrollY > 40);
+    nav.classList.toggle('nav--scrolled', window.scrollY > 8);
   }
 
   window.addEventListener('scroll', onScroll, { passive: true });
   onScroll();
 
-  // --- Mobile menu (skill: §9 modal-escape, aria-expanded) ---
-  var burger      = document.getElementById('burger');
-  var mobileMenu  = document.getElementById('mobileMenu');
-  var mobileClose = document.getElementById('mobileClose');
+  // --- Mobile menu ---
+  var burger     = document.getElementById('burger');
+  var mobileMenu = document.getElementById('mobileMenu');
 
-  function openMenu() {
-    mobileMenu.classList.add('open');
-    burger.setAttribute('aria-expanded', 'true');
-    burger.setAttribute('aria-label', 'Close menu');
-    document.body.style.overflow = 'hidden';
-    mobileClose.focus();
-  }
-
-  function closeMenu() {
-    mobileMenu.classList.remove('open');
-    burger.setAttribute('aria-expanded', 'false');
-    burger.setAttribute('aria-label', 'Open menu');
-    document.body.style.overflow = '';
-    burger.focus();
+  function setMenu(open) {
+    mobileMenu.classList.toggle('open', open);
+    nav.classList.toggle('nav--open', open);
+    burger.setAttribute('aria-expanded', String(open));
+    burger.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
   }
 
   burger.addEventListener('click', function () {
-    mobileMenu.classList.contains('open') ? closeMenu() : openMenu();
+    setMenu(!mobileMenu.classList.contains('open'));
   });
 
-  mobileClose.addEventListener('click', closeMenu);
-
-  // Close on link click
   mobileMenu.querySelectorAll('a').forEach(function (link) {
-    link.addEventListener('click', closeMenu);
+    link.addEventListener('click', function () { setMenu(false); });
   });
 
-  // Close on Escape key
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && mobileMenu.classList.contains('open')) {
-      closeMenu();
+      setMenu(false);
+      burger.focus();
     }
   });
 
-  // --- Scroll reveal with stagger (skill: §7 stagger-sequence) ---
-  var reveals = document.querySelectorAll('.reveal');
-
-  if (!prefersReducedMotion && 'IntersectionObserver' in window) {
-    var observer = new IntersectionObserver(
-      function (entries) {
-        entries.forEach(function (entry) {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('visible');
-            observer.unobserve(entry.target);
-          }
-        });
-      },
-      { threshold: 0.12, rootMargin: '0px 0px -40px 0px' }
-    );
-
-    reveals.forEach(function (el) {
-      observer.observe(el);
-    });
-  } else {
-    // Reduced motion or no IO support — show everything immediately
-    reveals.forEach(function (el) {
-      el.classList.add('visible');
-    });
-  }
-
-  // --- Smooth scroll for anchor links (skill: §9 smooth scroll) ---
+  // --- Smooth scroll for anchor links ---
   document.querySelectorAll('a[href^="#"]').forEach(function (anchor) {
     anchor.addEventListener('click', function (e) {
       var href = this.getAttribute('href');
@@ -110,10 +67,11 @@
     });
   });
 
-  // --- Contact form — inline validation (skill: §8 inline-validation) ---
+  // --- Contact form — inline validation ---
   var form = document.getElementById('contactForm');
   if (!form) return;
 
+  var CONTACT_EMAIL = 'hello@grndconsulting.com';
   var formStatus = document.getElementById('formStatus');
 
   var fields = {
@@ -122,7 +80,7 @@
     message: { el: document.getElementById('message'), error: document.getElementById('message-error') }
   };
 
-  // Validate on blur (not on each keystroke — skill: §8 inline-validation)
+  // Validate on blur (not on each keystroke)
   Object.values(fields).forEach(function (field) {
     field.el.addEventListener('blur', function () {
       validateField(field);
@@ -144,17 +102,16 @@
 
     if (el.type === 'email') {
       if (!val) {
-        setInvalid(el, err, 'Email is required.');
+        setInvalid(el, err, 'Enter your email address');
         return false;
       }
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) {
-        setInvalid(el, err, 'Please enter a valid email address.');
+        setInvalid(el, err, 'Enter a full email address, like you@company.com');
         return false;
       }
     } else {
       if (!val) {
-        var label = el.closest('.form-group').querySelector('label').textContent.replace('*', '').trim();
-        setInvalid(el, err, label + ' is required.');
+        setInvalid(el, err, el.id === 'name' ? 'Enter your name' : 'Tell us a little about the work');
         return false;
       }
     }
@@ -189,33 +146,25 @@
     formStatus.textContent = '';
 
     if (!validateAll()) {
-      // Focus first invalid field (skill: §8 focus-management)
+      // Focus first invalid field
       var firstInvalid = form.querySelector('.invalid');
       if (firstInvalid) firstInvalid.focus();
       return;
     }
 
-    var btn = form.querySelector('button[type="submit"]');
-    var originalText = btn.textContent;
-    btn.textContent = 'Sending…';
-    btn.disabled = true;
+    // There is no backend: hand the message to the visitor's own email app.
+    // To send it directly instead, post the fields to a form service here.
+    var name    = fields.name.el.value.trim();
+    var email   = fields.email.el.value.trim();
+    var message = fields.message.el.value.trim();
 
-    // Simulate async submit — replace with real endpoint when ready
-    setTimeout(function () {
-      btn.textContent = originalText;
-      btn.disabled = false;
+    // The form keeps its contents in case no email app opens.
+    formStatus.className = 'form-status shown';
+    formStatus.textContent = 'Your message is ready in your email app and still needs sending from there. If nothing opened, write to ' + CONTACT_EMAIL + '.';
 
-      formStatus.className = 'form-status success';
-      formStatus.textContent = "Message sent! We'll be in touch within one business day.";
-      formStatus.scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth', block: 'nearest' });
-
-      form.reset();
-      Object.values(fields).forEach(function (field) {
-        field.el.classList.remove('invalid');
-        field.el.removeAttribute('aria-invalid');
-        field.error.textContent = '';
-      });
-    }, 1200);
+    window.location.href = 'mailto:' + CONTACT_EMAIL +
+      '?subject=' + encodeURIComponent('Website enquiry from ' + name) +
+      '&body=' + encodeURIComponent(message + '\n\n' + name + '\n' + email);
   });
 
 })();
