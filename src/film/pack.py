@@ -6,4 +6,4 @@ src, dst = sys.argv[1:3]
 os.makedirs(dst, exist_ok=True)
 for path in sorted(glob.glob(src + '/*.png')):
     name = '%02d.webp' % int(os.path.basename(path)[:-4])
-    Image.open(path).convert('RGB').save(os.path.join(dst, name), quality=68, method=6)
+    Image.open(path).convert('RGB').save(os.path.join(dst, name), quality=80, method=6)

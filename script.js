@@ -89,7 +89,7 @@
         // start with the pages just under the buttons, then lift them into view as the words leave
         var ratio = h / filmCanvas.clientHeight;
         var words = (introText.offsetTop + introText.offsetHeight + 12) * ratio;
-        y += Math.max(0, words - (y + dh * 0.5)) * (1 - between(p, 0, 0.16));
+        y += Math.max(0, words - (y + dh * 0.5)) * (1 - between(p, 0.1, 0.25));
         if (y > 0) ctx.drawImage(img, 0, 0, film.w, 2, x, 0, dw, y + 1);
       }
       ctx.drawImage(img, x, y, dw, dh);
