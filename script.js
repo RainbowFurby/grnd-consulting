@@ -3,6 +3,16 @@
 (function () {
   'use strict';
 
+  // ============================================================
+  // CONTACT FORM DELIVERY — Web3Forms access key.
+  // Submissions are emailed to notification@staygrnd.xyz.
+  // This key is public by design (it ships in client-side JS to every
+  // visitor). Rotate it at https://web3forms.com if it ever gets abused.
+  // ============================================================
+  var WEB3FORMS_ACCESS_KEY = 'df93e9c5-16ce-4ac6-b250-0b9e73d2c847';
+
+  var CONTACT_EMAIL = 'notification@staygrnd.xyz';
+
   // --- Respect prefers-reduced-motion ---
   var prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -71,7 +81,6 @@
   var form = document.getElementById('contactForm');
   if (!form) return;
 
-  var CONTACT_EMAIL = 'notification@staygrnd.xyz';
   var formStatus = document.getElementById('formStatus');
 
   var fields = {
@@ -83,13 +92,15 @@
   // Validate on blur (not on each keystroke)
   Object.values(fields).forEach(function (field) {
     field.el.addEventListener('blur', function () {
-      validateField(field);
+      // Leaving an empty field isn't a mistake yet; submit reports those
+      if (field.el.value.trim() !== '') validateField(field);
     });
 
     // Clear error once user starts typing again
     field.el.addEventListener('input', function () {
       if (field.el.classList.contains('invalid')) {
         field.el.classList.remove('invalid');
+        field.el.removeAttribute('aria-invalid');
         field.error.textContent = '';
       }
     });
@@ -138,10 +149,27 @@
     }, true);
   }
 
+  function resetFields() {
+    form.reset();
+    Object.values(fields).forEach(function (field) {
+      field.el.classList.remove('invalid');
+      field.el.removeAttribute('aria-invalid');
+      field.error.textContent = '';
+    });
+  }
+
+  function showStatus(kind, message) {
+    formStatus.className = 'form-status ' + kind;
+    formStatus.textContent = message;
+    formStatus.scrollIntoView({
+      behavior: prefersReducedMotion ? 'auto' : 'smooth',
+      block: 'nearest'
+    });
+  }
+
   form.addEventListener('submit', function (e) {
     e.preventDefault();
 
-    // Clear status
     formStatus.className = 'form-status';
     formStatus.textContent = '';
 
@@ -152,19 +180,77 @@
       return;
     }
 
-    // There is no backend: hand the message to the visitor's own email app.
-    // To send it directly instead, post the fields to a form service here.
-    var name    = fields.name.el.value.trim();
-    var email   = fields.email.el.value.trim();
-    var message = fields.message.el.value.trim();
+    // Honeypot tripped — silently accept so the bot doesn't retry.
+    var honeypot = document.getElementById('botcheck');
+    if (honeypot && honeypot.checked) {
+      showStatus('success', "Message sent! I'll be in touch within one business day.");
+      resetFields();
+      return;
+    }
 
-    // The form keeps its contents in case no email app opens.
-    formStatus.className = 'form-status shown';
-    formStatus.textContent = 'Your message is ready in your email app and still needs sending from there. If nothing opened, write to ' + CONTACT_EMAIL + '.';
+    var btn = form.querySelector('button[type="submit"]');
+    var originalText = btn.textContent;
 
-    window.location.href = 'mailto:' + CONTACT_EMAIL +
-      '?subject=' + encodeURIComponent('Website enquiry from ' + name) +
-      '&body=' + encodeURIComponent(message + '\n\n' + name + '\n' + email);
+    // No key configured yet — don't pretend the message was sent.
+    if (!WEB3FORMS_ACCESS_KEY || WEB3FORMS_ACCESS_KEY === 'YOUR-ACCESS-KEY-HERE') {
+      showStatus('error',
+        'The contact form isn\u2019t connected yet. Please WhatsApp me at ' +
+        '+60 12-627 4178 or email ' + CONTACT_EMAIL + '. I\u2019ll reply the same day.');
+      return;
+    }
+
+    btn.textContent = 'Sending\u2026';
+    btn.disabled = true;
+    btn.setAttribute('aria-busy', 'true');
+
+    // Give up after 15s so a hung connection can't leave the button
+    // stuck on "Sending…" with no way forward.
+    var controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timeout = window.setTimeout(function () {
+      if (controller) controller.abort();
+    }, 15000);
+
+    fetch('https://api.web3forms.com/submit', {
+      method: 'POST',
+      signal: controller ? controller.signal : undefined,
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+      },
+      body: JSON.stringify({
+        access_key: WEB3FORMS_ACCESS_KEY,
+        subject: 'New enquiry from staygrnd.xyz',
+        from_name: 'GRND Consulting website',
+        name: fields.name.el.value.trim(),
+        email: fields.email.el.value.trim(),
+        message: fields.message.el.value.trim(),
+        // Replies go straight to the person who filled the form in
+        replyto: fields.email.el.value.trim()
+      })
+    })
+      .then(function (res) {
+        return res.json().then(function (data) {
+          return { ok: res.ok, data: data };
+        });
+      })
+      .then(function (result) {
+        if (!result.ok || !result.data.success) {
+          throw new Error(result.data && result.data.message || 'Submission failed');
+        }
+        showStatus('success', "Message sent! I'll be in touch within one business day.");
+        resetFields();
+      })
+      .catch(function () {
+        showStatus('error',
+          'Something went wrong sending that. Please WhatsApp me at ' +
+          '+60 12-627 4178 or email ' + CONTACT_EMAIL + ' instead.');
+      })
+      .then(function () {
+        window.clearTimeout(timeout);
+        btn.textContent = originalText;
+        btn.disabled = false;
+        btn.removeAttribute('aria-busy');
+      });
   });
 
 })();
