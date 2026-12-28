@@ -30,6 +30,125 @@
   window.addEventListener('scroll', onScroll, { passive: true });
   onScroll();
 
+  // --- 3D hero: only with WebGL and motion allowed; otherwise the drawn example stays ---
+  var hero = document.getElementById('hero');
+  var sceneCanvas = document.getElementById('sceneCanvas');
+
+  function hasWebGL() {
+    try { return !!document.createElement('canvas').getContext('webgl2'); } catch (err) { return false; }
+  }
+
+  function clamp01(n) { return Math.min(1, Math.max(0, n)); }
+
+  if (sceneCanvas && !prefersReducedMotion && hasWebGL() && !(navigator.connection && navigator.connection.saveData)) {
+    hero.classList.add('has-scene');
+    var beats = hero.querySelectorAll('.beat');
+    var intro = hero.querySelector('.hero__inner');
+    var fadeRange = [[0.3, 0.36, 0.52, 0.58], [0.74, 0.82, 2, 3]];
+
+    var updateBeats = function () {
+      if (!hero.classList.contains('has-scene')) return;
+      var p = clamp01(window.scrollY / Math.max(1, hero.offsetHeight - window.innerHeight + 64));
+      var show = 1 - clamp01((p - 0.14) / 0.1);
+      intro.style.opacity = show;
+      intro.style.visibility = show ? 'visible' : 'hidden';
+      beats.forEach(function (beat, i) {
+        var f = fadeRange[i];
+        var o = clamp01((p - f[0]) / (f[1] - f[0])) * (1 - clamp01((p - f[2]) / (f[3] - f[2])));
+        beat.style.opacity = o;
+        beat.style.transform = 'translateY(' + (1 - o) * 24 + 'px)';
+      });
+    };
+    window.addEventListener('scroll', updateBeats, { passive: true });
+    updateBeats();
+
+    var dropScene = function () {
+      hero.classList.remove('has-scene');
+      intro.style.opacity = intro.style.visibility = '';
+    };
+    var sceneScript = document.createElement('script');
+    sceneScript.src = 'scene.js';
+    sceneScript.onerror = dropScene;
+    sceneScript.onload = function () {
+      Promise.all(['500 40px Besley', '400 30px "IBM Plex Sans"', '500 30px "IBM Plex Sans"', '400 30px "IBM Plex Mono"'].map(function (font) {
+        return document.fonts.load(font);
+      })).catch(function () {}).then(function () {
+        try {
+          var scene = window.GRNDScene.start(sceneCanvas, hero, function () { hero.classList.add('scene-ready'); });
+          var pause = document.getElementById('scenePause');
+          pause.addEventListener('click', function () {
+            var paused = pause.getAttribute('aria-pressed') !== 'true';
+            pause.setAttribute('aria-pressed', String(paused));
+            scene.setPlaying(!paused);
+          });
+        } catch (err) { dropScene(); }
+      });
+    };
+    document.body.appendChild(sceneScript);
+  }
+
+  // --- Results: three days shrink to fifteen minutes as you scroll ---
+  var scale = document.getElementById('scale');
+
+  if (scale && !prefersReducedMotion) {
+    scale.classList.add('is-scrubbed');
+    scale.removeAttribute('data-reveal');
+    var block = document.createElement('div');
+    block.className = 'collapse';
+    block.setAttribute('aria-hidden', 'true');
+    block.innerHTML = '<span class="collapse__label"></span><div class="collapse__fill"><span class="collapse__label"></span></div>';
+    document.getElementById('collapse').appendChild(block);
+    var fill = block.querySelector('.collapse__fill');
+    var labels = block.querySelectorAll('.collapse__label');
+    var FINAL = 0.25 / 24;
+
+    var updateScale = function () {
+      var box = scale.getBoundingClientRect();
+      var p = clamp01((-box.top + 64) / Math.max(1, box.height - window.innerHeight));
+      p = clamp01((p - 0.05) / 0.8);
+      var left = Math.max(FINAL, Math.pow(1 - p, 1.6));
+      var hours = left * 24;
+      var text = hours > 8 ? Math.ceil(hours / 8) + ' days'
+        : hours > 1 ? Math.ceil(hours) + ' hours'
+        : Math.max(15, Math.ceil(hours * 4) * 15) + ' min';
+      fill.style.clipPath = 'inset(0 ' + (1 - left) * 100 + '% 0 0)';
+      block.classList.toggle('is-final', left === FINAL);
+      labels.forEach(function (label) { if (label.textContent !== text) label.textContent = text; });
+    };
+    window.addEventListener('scroll', updateScale, { passive: true });
+    window.addEventListener('resize', updateScale);
+    updateScale();
+  }
+
+  // --- Service examples stand up off the page and follow the pointer ---
+  if (!prefersReducedMotion) {
+    var panels = [].slice.call(document.querySelectorAll('.panel'));
+    var updatePanels = function () {
+      panels.forEach(function (panel) {
+        var box = panel.parentNode.getBoundingClientRect();
+        if (box.bottom < -200 || box.top > window.innerHeight + 200) return;
+        var gone = clamp01((box.top + box.height / 2 - window.innerHeight * 0.5) / (window.innerHeight * 0.6));
+        panel.style.setProperty('--in', gone.toFixed(3));
+      });
+    };
+    document.documentElement.classList.add('has-depth');
+    window.addEventListener('scroll', updatePanels, { passive: true });
+    updatePanels();
+    if (window.matchMedia('(hover: hover)').matches) {
+      panels.forEach(function (panel) {
+        panel.addEventListener('pointermove', function (e) {
+          var box = panel.parentNode.getBoundingClientRect();
+          panel.style.setProperty('--px', ((e.clientX - box.left) / box.width - 0.5).toFixed(3));
+          panel.style.setProperty('--py', ((e.clientY - box.top) / box.height - 0.5).toFixed(3));
+        });
+        panel.addEventListener('pointerleave', function () {
+          panel.style.setProperty('--px', 0);
+          panel.style.setProperty('--py', 0);
+        });
+      });
+    }
+  }
+
   // --- Hero example: the invoice details move into the ledger, once ---
   function wait(ms) { return new Promise(function (done) { setTimeout(done, ms); }); }
 
@@ -82,7 +201,7 @@
     })(began);
   }
 
-  if (demo && canAnimate) {
+  if (demo && canAnimate && demo.offsetParent) {
     var total = document.getElementById('demoTotal');
     demo.classList.add('is-waiting');
     total.textContent = money(50915);
