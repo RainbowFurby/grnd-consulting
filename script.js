@@ -90,7 +90,9 @@
         var ratio = h / filmCanvas.clientHeight;
         var words = (introText.offsetTop + introText.offsetHeight + 12) * ratio;
         y += Math.max(0, words - (y + dh * 0.5)) * (1 - between(p, 0.1, 0.25));
-        if (y > 0) ctx.drawImage(img, 0, 0, film.w, 2, x, 0, dw, y + 1);
+        if (y > 0) { // continue the empty backdrop above the frame as a mirror image
+          ctx.save(); ctx.scale(1, -1); ctx.drawImage(img, x, -y - 1, dw, dh); ctx.restore();
+        }
       }
       ctx.drawImage(img, x, y, dw, dh);
     };
