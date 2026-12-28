@@ -1,7 +1,7 @@
 {
   "name": "grnd-consulting",
   "version": "1.0.0",
-  "description": "GRND Consulting - AI Automation for SMEs",
+  "description": "GRND Consulting - Operations and Workflow Automation",
   "type": "module",
   "scripts": {
     "dev": "node server.js",
