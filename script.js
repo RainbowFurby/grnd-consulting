@@ -71,7 +71,7 @@
   var form = document.getElementById('contactForm');
   if (!form) return;
 
-  var CONTACT_EMAIL = 'hello@grndconsulting.com';
+  var CONTACT_EMAIL = 'notification@staygrnd.xyz';
   var formStatus = document.getElementById('formStatus');
 
   var fields = {
