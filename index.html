@@ -14,7 +14,7 @@
   <meta property="og:image" content="https://staygrnd.xyz/share.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="GRND Consulting: an example invoice entered into a ledger">
+  <meta property="og:image:alt" content="GRND Consulting: a bill book with coloured pages flying out">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -62,7 +62,11 @@
   <!-- HERO -->
   <header class="hero" id="hero">
     <div class="hero__stage" id="stage">
-    <canvas class="hero__canvas" id="sceneCanvas" aria-hidden="true"></canvas>
+    <picture class="hero__poster">
+      <source media="(max-aspect-ratio: 1/1)" srcset="film/phone/00.webp" width="800" height="1200">
+      <img id="filmPoster" src="film/desk/00.webp" width="1600" height="900" alt="A carbon-copy bill book with white, yellow, pink and blue pages flying out of it" fetchpriority="high">
+    </picture>
+    <canvas class="hero__film" id="film" aria-hidden="true"></canvas>
     <div class="container hero__inner">
       <div class="hero__text">
         <h1>Take the <span class="nowrap">copy-paste</span> out of running your business</h1>
@@ -72,68 +76,11 @@
           <a href="#services" class="btn btn--secondary">See what I build</a>
         </div>
       </div>
-
-      <figure class="demo">
-        <div class="demo__desk" id="demo">
-          <div class="invoice">
-            <div class="invoice__head">
-              <p class="invoice__from"><mark data-from="supplier">Harbour Print Supply</mark></p>
-              <p class="invoice__title">Invoice</p>
-            </div>
-            <dl class="invoice__meta">
-              <div><dt>Number</dt><dd><mark data-from="ref">INV-2041</mark></dd></div>
-              <div><dt>Date</dt><dd><mark data-from="date">6 March</mark></dd></div>
-            </dl>
-            <dl class="invoice__lines">
-              <div><dt>Letterhead, 2,000 sheets</dt><dd>640.00</dd></div>
-              <div><dt>Business cards, 6 sets</dt><dd>540.00</dd></div>
-              <div><dt>Delivery</dt><dd>35.00</dd></div>
-              <div class="invoice__total"><dt>Total due (RM)</dt><dd><mark data-from="amount">1,215.00</mark></dd></div>
-            </dl>
-          </div>
-          <div class="sheet">
-            <table>
-              <caption>Supplier bills, March (RM)</caption>
-              <thead>
-                <tr><th scope="col" class="col-date">Date</th><th scope="col">Supplier</th><th scope="col" class="col-ref">Invoice</th><th scope="col" class="num">Amount</th><th scope="col" class="col-tick"><span class="sr-only">Status</span></th></tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td class="col-date">3 Mar</td>
-                  <td>Northgate Couriers</td>
-                  <td class="col-ref">NC-881</td>
-                  <td class="num">96.40</td>
-                  <td class="col-tick"><svg class="tick" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4"/></svg><span class="sr-only">Entered</span></td>
-                </tr>
-                <tr>
-                  <td class="col-date">5 Mar</td>
-                  <td>Ellis Packaging</td>
-                  <td class="col-ref">EP-1037</td>
-                  <td class="num">412.75</td>
-                  <td class="col-tick"><svg class="tick" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4"/></svg><span class="sr-only">Entered</span></td>
-                </tr>
-                <tr class="is-new">
-                  <td class="col-date"><span data-to="date">6 Mar</span></td>
-                  <td><span data-to="supplier">Harbour Print Supply</span></td>
-                  <td class="col-ref"><span data-to="ref">INV-2041</span></td>
-                  <td class="num"><span data-to="amount">1,215.00</span></td>
-                  <td class="col-tick"><svg class="tick" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4"/></svg><span class="sr-only">Entered</span></td>
-                </tr>
-              </tbody>
-              <tfoot>
-                <tr><td class="col-date"></td><th scope="row">Total</th><td class="col-ref"></td><td class="num"><span class="double-rule" id="demoTotal">1,724.15</span></td><td class="col-tick"></td></tr>
-              </tfoot>
-            </table>
-          </div>
-        </div>
-        <figcaption>Example: an emailed invoice, read and entered without retyping</figcaption>
-      </figure>
     </div>
     <div class="container hero__beats">
       <p class="beat">Every sheet gets read</p>
       <p class="beat">Everything lands in its place</p>
     </div>
-    <button type="button" class="hero__pause" id="scenePause" aria-pressed="false">Pause motion</button>
     </div>
   </header>
 
@@ -285,7 +232,7 @@
             <li>Customer support routing</li>
           </ul>
           </div>
-          <figure class="panel panel--blue">
+          <figure class="panel panel--route">
             <div class="card">
               <p class="card__title">Customer messages, sorted on arrival</p>
               <ul class="route">
@@ -308,7 +255,7 @@
             <li>Mobile-friendly web apps</li>
           </ul>
           </div>
-          <figure class="panel panel--lime">
+          <figure class="panel panel--quote">
             <div class="card quote" id="quote">
               <p class="card__title">New quotation (RM)</p>
               <ul>
@@ -356,7 +303,7 @@
             <li>Implementation roadmap</li>
           </ul>
           </div>
-          <figure class="panel panel--peach" data-reveal>
+          <figure class="panel panel--audit" data-reveal>
             <div class="card">
               <p class="card__title">Monthly sales report, 10 hours</p>
               <ul class="audit">

@@ -17,7 +17,7 @@ const WALLS = [
 ];
 const ROOMS = [['Living', -2.2, 0.1], ['Master bedroom', 2.8, -0.15], ['Kitchen', -3.3, 1.75], ['Bath', 1.55, 3.05], ['Bedroom 2', 3.75, 3.05]];
 const FURNITURE = [
-  [-3.9, -1.9, 1, 2.3, 0.45, '#7f9bff'], [-4.25, -1.9, 0.3, 2.3, 0.8, '#6a89f7'], [-2.5, -1.9, 0.9, 1.3, 0.3, '#d9b48a'],
+  [-3.9, -1.9, 1, 2.3, 0.45, '#ff9dbb'], [-4.25, -1.9, 0.3, 2.3, 0.8, '#ff7ba6'], [-2.5, -1.9, 0.9, 1.3, 0.3, '#d9b48a'],
   [-0.1, -1.9, 0.4, 2.2, 0.45, '#c79b6c'], [2.8, -2.2, 1.9, 2.1, 0.45, '#eef1f8'], [2.8, -3.2, 2, 0.16, 0.95, '#c79b6c'],
   [-4.6, 2.7, 0.65, 1.4, 0.7, '#dfe4ef'], [-3, 3.1, 2.2, 0.6, 0.7, '#dfe4ef'], [3.9, 2.7, 1.7, 1.2, 0.42, '#eef1f8'], [1.1, 3.05, 0.7, 0.6, 0.45, '#ffffff']
 ];
@@ -62,7 +62,7 @@ function labelTexture() {
 
 function pinTexture(n) {
   const el = canvasOf(128, 128), c = el.getContext('2d');
-  c.fillStyle = '#c8ff3d'; c.beginPath(); c.arc(64, 64, 58, 0, 7); c.fill(); c.lineWidth = 6; c.strokeStyle = '#0d1020'; c.stroke();
+  c.fillStyle = '#ffd21f'; c.beginPath(); c.arc(64, 64, 58, 0, 7); c.fill(); c.lineWidth = 6; c.strokeStyle = '#0d1020'; c.stroke();
   c.fillStyle = '#0d1020'; c.font = '500 72px "IBM Plex Sans", sans-serif'; c.textAlign = 'center'; c.fillText(n, 64, 90);
   const t = new CanvasTexture(el); t.colorSpace = SRGBColorSpace; return t;
 }
@@ -74,7 +74,7 @@ function glowTexture() {
 }
 
 function build({ scene, camera, section }) {
-  const day = new Color('#f2f5fb'), dark = new Color('#0d1020'), background = new Color(day);
+  const day = new Color('#eef0f4'), dark = new Color('#0d1020'), background = new Color(day);
   scene.background = background;
   const ambient = new AmbientLight('#ffffff', 1.7), sun = new DirectionalLight('#fff1d8', 2.4);
   sun.position.set(-7, 13, 6); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 5; sun.shadow.normalBias = 0.03;
@@ -92,7 +92,7 @@ function build({ scene, camera, section }) {
   const names = new Mesh(new PlaneGeometry(10, 7), new MeshBasicMaterial({ map: labelTexture(), transparent: true, depthWrite: false }));
   names.rotation.x = -Math.PI / 2; names.position.y = 0.012; scene.add(names);
 
-  const house = new Group(), wallMat = std('#f7f8fc'), capMat = std('#1746ff');
+  const house = new Group(), wallMat = std('#f7f8fc'), capMat = std('#0d1020');
   const unit = new BoxGeometry(1, 1, 1); unit.translate(0, 0.5, 0);
   WALLS.forEach(([a, b, d, e, low]) => {
     const wall = new Mesh(unit, [wallMat, wallMat, capMat, wallMat, wallMat, wallMat]);
@@ -106,9 +106,9 @@ function build({ scene, camera, section }) {
   });
   scene.add(rooms);
 
-  const accent = std('#1746ff', { roughness: 0.45 }), white = std('#ffffff', { roughness: 0.4 }), glow = glowTexture();
+  const accent = std('#0d1020', { roughness: 0.45 }), white = std('#ffffff', { roughness: 0.4 }), glow = glowTexture();
   const pins = [1, 2, 3, 4].map((n) => new SpriteMaterial({ map: pinTexture(n), depthTest: false, transparent: true }));
-  const bulbs = [], curtains = [], linen = std('#ff8a4c', { side: DoubleSide });
+  const bulbs = [], curtains = [], linen = std('#5fb0ff', { side: DoubleSide });
 
   const devices = DEVICES.map(([kind, x, y, z, turn, at], index) => {
     const g = new Group(); let pinY = 0.62;

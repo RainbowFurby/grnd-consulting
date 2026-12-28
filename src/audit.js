@@ -11,7 +11,7 @@ const FLAGGED = new Set([7, 19, 34, 46, 58, 63, 77, 88, 101, 112, 124]);
 
 function reports() {
   const el = Object.assign(document.createElement('canvas'), { width: CW * 4, height: CH * 2 }), c = el.getContext('2d');
-  const heads = ['#1746ff', '#ff8a4c', '#17b3a3', '#e5488b', '#f2b600', '#0d1020'], cols = [3, 5, 2, 4, 6, 3], rowH = [34, 24, 46, 28, 22, 38], top = [70, 44, 110, 90, 56, 130];
+  const heads = ['#ffd21f', '#ff7ba6', '#5fb0ff', '#ffd21f', '#ff7ba6', '#5fb0ff'], cols = [3, 5, 2, 4, 6, 3], rowH = [34, 24, 46, 28, 22, 38], top = [70, 44, 110, 90, 56, 130];
   for (let i = 0; i < 8; i++) {
     c.save(); c.translate((i % 4) * CW, Math.floor(i / 4) * CH); c.beginPath(); c.rect(0, 0, CW, CH); c.clip();
     if (i < 6) {
@@ -19,12 +19,12 @@ function reports() {
       if (i % 3 === 2) c.fillRect(0, 0, 70, CH); else c.fillRect(0, 0, CW, top[i] - 16);
       const left = i % 3 === 2 ? 90 : 20, cw = (CW - left - 20) / cols[i];
       for (let y = top[i], r = 0; y < CH - 30; y += rowH[i], r++) {
-        if (r % 2) { c.fillStyle = '#eef2fc'; c.fillRect(left, y, CW - left - 20, rowH[i]); }
+        if (r % 2) { c.fillStyle = '#f1f2f5'; c.fillRect(left, y, CW - left - 20, rowH[i]); }
         for (let k = 0; k < cols[i]; k++) { c.fillStyle = r ? '#8d94ab' : '#0d1020'; const w = cw * (0.35 + ((r * 7 + k * 5 + i) % 5) / 10); c.fillRect(left + k * cw + 5, y + rowH[i] / 2 - 4, w, 8); }
       }
     } else {
       const ok = i === 6;
-      c.fillStyle = ok ? '#1746ff' : '#ff8a4c'; c.fillRect(0, 0, CW, CH); c.strokeStyle = ok ? '#ffffff' : '#0d1020'; c.lineWidth = 34; c.lineCap = c.lineJoin = 'round'; c.beginPath();
+      c.fillStyle = ok ? '#ffffff' : '#ff5a45'; c.fillRect(0, 0, CW, CH); c.strokeStyle = '#0d1020'; c.lineWidth = 34; c.lineCap = c.lineJoin = 'round'; c.beginPath();
       if (ok) { c.moveTo(104, 250); c.lineTo(162, 308); c.lineTo(268, 180); } else { c.moveTo(184, 140); c.lineTo(184, 270); c.moveTo(184, 338); c.lineTo(184, 340); }
       c.stroke();
     }
@@ -41,7 +41,7 @@ function label(text) {
 }
 
 function build({ scene, camera, section }) {
-  scene.background = new Color('#dfe7ff');
+  scene.background = new Color('#e9ebf0');
   const sun = new DirectionalLight('#ffffff', 2.7); sun.position.set(-7, 9, 16); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 5; sun.shadow.bias = -0.003;
   Object.assign(sun.shadow.camera, { left: -13, right: 13, top: 12, bottom: -12, near: 1, far: 45 });
   scene.add(new AmbientLight('#ffffff', 1.35), sun);

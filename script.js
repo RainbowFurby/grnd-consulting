@@ -30,68 +30,136 @@
   window.addEventListener('scroll', onScroll, { passive: true });
   onScroll();
 
-  // --- 3D hero: only with WebGL and motion allowed; otherwise the drawn example stays ---
-  var hero = document.getElementById('hero');
-  var sceneCanvas = document.getElementById('sceneCanvas');
+  function clamp01(n) { return Math.min(1, Math.max(0, n)); }
+  function between(p, from, to) { var x = clamp01((p - from) / (to - from)); return x * x * (3 - 2 * x); }
 
+  var canMove = !prefersReducedMotion && !(navigator.connection && navigator.connection.saveData);
+
+  // --- Opening film: frames rendered in Blender, drawn to match the scroll position.
+  //     Without it the first frame stays as a still picture. See film/README.md ---
+  var hero = document.getElementById('hero');
+  var filmCanvas = document.getElementById('film');
+
+  if (filmCanvas && canMove && filmCanvas.getContext) {
+    var FILMS = { desk: { count: 90, w: 1600, h: 900 }, phone: { count: 72, w: 800, h: 1200 } };
+    var ctx = filmCanvas.getContext('2d', { alpha: false });
+    var poster = document.getElementById('filmPoster');
+    var intro = hero.querySelector('.hero__inner');
+    var introText = hero.querySelector('.hero__text');
+    var beats = hero.querySelectorAll('.beat');
+    var beatTimes = [[0.2, 0.27, 0.54, 0.6], [0.72, 0.8, 2, 3]];
+    var film = null, frames = [], shown = -1, at = -1, ticking = 0, lastTick = 0;
+
+    hero.classList.add('has-film');
+
+    var frameUrl = function (name, i) { return 'film/' + name + '/' + (i < 10 ? '0' : '') + i + '.webp'; };
+
+    // Load every eighth frame first, then fill the gaps, so scrolling early still works.
+    var loadFilm = function (name) {
+      film = FILMS[name]; film.name = name; frames = []; shown = -1;
+      var order = [], queued = {}, active = film, next = 0;
+      [8, 4, 2, 1].forEach(function (step) {
+        for (var i = 0; i < film.count; i += step) if (!queued[i]) { queued[i] = 1; order.push(i); }
+      });
+      var loadNext = function () {
+        if (film !== active || next >= order.length) return;
+        var i = order[next++], img = new Image();
+        img.decoding = 'async';
+        img.onload = function () { if (film === active) { frames[i] = img; shown = -1; queue(); } loadNext(); };
+        img.onerror = loadNext;
+        img.src = frameUrl(name, i);
+      };
+      for (var n = 0; n < 6; n++) loadNext();
+    };
+
+    var nearest = function (i) {
+      for (var d = 0; d < film.count; d++) {
+        if (frames[i - d]) return i - d;
+        if (frames[i + d]) return i + d;
+      }
+      return -1;
+    };
+
+    var drawFrame = function (img, p) {
+      var w = filmCanvas.width, h = filmCanvas.height, k = Math.max(w / film.w, h / film.h);
+      var dw = film.w * k, dh = film.h * k, phone = film.name === 'phone';
+      var fx = phone ? 0.5 : 0.8 - 0.3 * between(p, 0.05, 0.35), fy = phone ? 0.6 : 0.9 - 0.3 * between(p, 0.3, 0.9);
+      var x = (w - dw) * fx, y = (h - dh) * fy;
+      if (phone) {
+        // start with the pages just under the buttons, then lift them into view as the words leave
+        var ratio = h / filmCanvas.clientHeight;
+        var words = (introText.offsetTop + introText.offsetHeight + 12) * ratio;
+        y += Math.max(0, words - (y + dh * 0.5)) * (1 - between(p, 0, 0.16));
+        if (y > 0) ctx.drawImage(img, 0, 0, film.w, 2, x, 0, dw, y + 1);
+      }
+      ctx.drawImage(img, x, y, dw, dh);
+    };
+
+    var drawFilm = function (now) {
+      ticking = 0;
+      var box = hero.getBoundingClientRect();
+      var to = clamp01((64 - box.top) / Math.max(1, box.height - window.innerHeight + 64));
+      var dt = Math.min(0.05, (now - lastTick) / 1000 || 0.016); lastTick = now;
+      at = at < 0 ? to : at + (to - at) * (1 - Math.exp(-dt * 9));
+      if (Math.abs(to - at) < 0.0005) at = to;
+
+      var gone = between(at, 0.04, 0.13);
+      intro.style.opacity = 1 - gone;
+      intro.style.visibility = gone < 1 ? 'visible' : 'hidden';
+      beats.forEach(function (beat, i) {
+        var t = beatTimes[i], o = between(at, t[0], t[1]) * (1 - between(at, t[2], t[3]));
+        beat.style.opacity = o;
+        beat.style.transform = 'translateY(' + (1 - o) * 24 + 'px)';
+      });
+
+      var i = nearest(Math.round(clamp01(at / 0.94) * (film.count - 1)));
+      var img = i < 0 ? (poster.complete && poster.naturalWidth && poster.currentSrc.indexOf(film.name) > 0 ? poster : null) : frames[i];
+      if (img && (i !== shown || at < 0.36 || at !== to)) { drawFrame(img, at); shown = i; }
+      if (at !== to) queue();
+    };
+    var queue = function () { if (!ticking) ticking = requestAnimationFrame(drawFilm); };
+
+    var fitFilm = function () {
+      var w = filmCanvas.clientWidth, h = filmCanvas.clientHeight;
+      var scale = Math.min(window.devicePixelRatio || 1, 2, 1920 / w);
+      filmCanvas.width = Math.round(w * scale); filmCanvas.height = Math.round(h * scale);
+      var name = window.innerWidth <= window.innerHeight ? 'phone' : 'desk';
+      if (!film || film.name !== name) loadFilm(name);
+      shown = -1; queue();
+    };
+    var lastWidth = 0;
+    window.addEventListener('resize', function () {
+      // phones resize when the browser bars slide away; only a real change needs a redraw
+      if (window.innerWidth === lastWidth && Math.abs(filmCanvas.clientHeight * (filmCanvas.width / filmCanvas.clientWidth) - filmCanvas.height) < 2) return;
+      lastWidth = window.innerWidth; fitFilm();
+    });
+    window.addEventListener('scroll', queue, { passive: true });
+    poster.addEventListener('load', queue);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(queue);
+    fitFilm();
+  }
+
+  // --- Client stories in 3D: only with WebGL and motion allowed; otherwise the drawings stay ---
   function hasWebGL() {
     try { return !!document.createElement('canvas').getContext('webgl2'); } catch (err) { return false; }
   }
 
-  function clamp01(n) { return Math.min(1, Math.max(0, n)); }
+  // Small screens have no room for words, scene and panel together, so they keep the drawings.
+  var stories = [].slice.call(document.querySelectorAll('.story__track'));
 
-  if (sceneCanvas && !prefersReducedMotion && hasWebGL() && !(navigator.connection && navigator.connection.saveData)) {
-    hero.classList.add('has-scene');
-    var beats = hero.querySelectorAll('.beat');
-    var intro = hero.querySelector('.hero__inner');
-    var fadeRange = [[0.3, 0.36, 0.52, 0.58], [0.74, 0.82, 2, 3]];
-
-    var updateBeats = function () {
-      if (!hero.classList.contains('has-scene')) return;
-      var p = clamp01(window.scrollY / Math.max(1, hero.offsetHeight - window.innerHeight + 64));
-      var show = 1 - clamp01((p - 0.14) / 0.1);
-      intro.style.opacity = show;
-      intro.style.visibility = show ? 'visible' : 'hidden';
-      beats.forEach(function (beat, i) {
-        var f = fadeRange[i];
-        var o = clamp01((p - f[0]) / (f[1] - f[0])) * (1 - clamp01((p - f[2]) / (f[3] - f[2])));
-        beat.style.opacity = o;
-        beat.style.transform = 'translateY(' + (1 - o) * 24 + 'px)';
-      });
-    };
-    window.addEventListener('scroll', updateBeats, { passive: true });
-    updateBeats();
-
-    // Reserve the height of the client scenes now, so links and scroll position don't shift later.
-    // Small screens have no room for words, scene and panel together, so they keep the drawings.
-    var stories = window.innerHeight < 600 || window.innerWidth < 360 ? [] : [].slice.call(document.querySelectorAll('.story__track'));
+  if (stories.length && canMove && window.innerHeight >= 600 && window.innerWidth >= 360 && hasWebGL()) {
+    // Reserve the height now, so links and scroll position don't shift later.
     stories.forEach(function (el) { el.classList.add('is-story'); });
-
-    var dropScene = function () {
-      stories.forEach(function (el) { el.classList.remove('is-story'); });
-      hero.classList.remove('has-scene');
-      intro.style.opacity = intro.style.visibility = '';
-    };
+    var dropStories = function () { stories.forEach(function (el) { el.classList.remove('is-story'); }); };
     var sceneScript = document.createElement('script');
     sceneScript.src = 'scene.js';
-    sceneScript.onerror = dropScene;
+    sceneScript.onerror = dropStories;
     sceneScript.onload = function () {
-      Promise.all(['600 40px "Schibsted Grotesk"', '400 30px "IBM Plex Sans"', '500 30px "IBM Plex Sans"', '400 30px "IBM Plex Mono"'].map(function (font) {
-        return document.fonts.load(font);
-      })).catch(function () {}).then(function () {
+      Promise.all([document.fonts.load('500 30px "IBM Plex Sans"')]).catch(function () {}).then(function () {
         try {
-          var scene = window.GRNDScene.start(sceneCanvas, hero, function () { hero.classList.add('scene-ready'); });
-          if (stories.length) {
-            window.GRNDScene.startHome(document.getElementById('storyHome'));
-            window.GRNDScene.startAudit(document.getElementById('storyAudit'));
-          }
-          var pause = document.getElementById('scenePause');
-          pause.addEventListener('click', function () {
-            var paused = pause.getAttribute('aria-pressed') !== 'true';
-            pause.setAttribute('aria-pressed', String(paused));
-            scene.setPlaying(!paused);
-          });
-        } catch (err) { dropScene(); }
+          window.GRNDScene.startHome(document.getElementById('storyHome'));
+          window.GRNDScene.startAudit(document.getElementById('storyAudit'));
+        } catch (err) { dropStories(); }
       });
     };
     document.body.appendChild(sceneScript);
@@ -126,9 +194,7 @@
     }
   }
 
-  // --- Hero example: the invoice details move into the ledger, once ---
-  function wait(ms) { return new Promise(function (done) { setTimeout(done, ms); }); }
-
+  // --- Shared helpers ---
   function money(cents) {
     return (cents / 100).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
@@ -143,57 +209,6 @@
   }
 
   var canAnimate = !prefersReducedMotion && 'IntersectionObserver' in window && 'animate' in document.body;
-  var demo = document.getElementById('demo');
-
-  function moveDetail(from) {
-    var to = demo.querySelector('[data-to="' + from.dataset.from + '"]');
-    from.classList.add('is-read');
-    if (!to.offsetParent) return Promise.resolve();
-    var a = from.getBoundingClientRect();
-    var b = to.getBoundingClientRect();
-    var chip = document.createElement('span');
-    chip.className = 'flying';
-    chip.setAttribute('aria-hidden', 'true');
-    chip.textContent = to.textContent;
-    chip.style.fontFamily = getComputedStyle(to).fontFamily;
-    document.body.appendChild(chip);
-    function at(box) {
-      return 'translate(' + (box.left + window.scrollX - 4) + 'px,' + (box.top + window.scrollY - 2) + 'px)';
-    }
-    return chip.animate(
-      [{ transform: at(a) }, { transform: at(b) }],
-      { duration: 800, easing: 'cubic-bezier(0.65, 0, 0.35, 1)', fill: 'both' }
-    ).finished.catch(function () {}).then(function () {
-      to.classList.add('is-in');
-      chip.remove();
-    });
-  }
-
-  function countTotal(el, start, end) {
-    var began = performance.now();
-    (function tick(now) {
-      var t = Math.min(1, Math.max(0, (now - began) / 600));
-      el.textContent = money(Math.round(start + (end - start) * (1 - Math.pow(1 - t, 3))));
-      if (t < 1) requestAnimationFrame(tick);
-    })(began);
-  }
-
-  if (demo && canAnimate && demo.offsetParent) {
-    var total = document.getElementById('demoTotal');
-    demo.classList.add('is-waiting');
-    total.textContent = money(50915);
-    whenSeen(demo, 0.5, function () {
-      wait(600).then(function () {
-        return Promise.all([].map.call(demo.querySelectorAll('[data-from]'), function (from, i) {
-          return wait(i * 220).then(function () { return moveDetail(from); });
-        }));
-      }).then(function () {
-        demo.classList.remove('is-waiting');
-        demo.classList.add('is-done');
-        countTotal(total, 50915, 172415);
-      });
-    });
-  }
 
   // --- Bars grow when they scroll into view ---
   if (canAnimate) {
