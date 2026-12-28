@@ -114,7 +114,7 @@ function seeded(seed) {
   return () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
 }
 
-function start(canvas, hero, onReady) {
+export function start(canvas, hero, onReady) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFSoftShadowMap;
@@ -289,5 +289,3 @@ function start(canvas, hero, onReady) {
   resize(); queue();
   return { setPlaying(on) { playing = on; queue(); } };
 }
-
-window.GRNDScene = { start };

@@ -62,7 +62,13 @@
     window.addEventListener('scroll', updateBeats, { passive: true });
     updateBeats();
 
+    // Reserve the height of the client scenes now, so links and scroll position don't shift later.
+    // Small screens have no room for words, scene and panel together, so they keep the drawings.
+    var stories = window.innerHeight < 600 || window.innerWidth < 360 ? [] : [].slice.call(document.querySelectorAll('.story__track'));
+    stories.forEach(function (el) { el.classList.add('is-story'); });
+
     var dropScene = function () {
+      stories.forEach(function (el) { el.classList.remove('is-story'); });
       hero.classList.remove('has-scene');
       intro.style.opacity = intro.style.visibility = '';
     };
@@ -75,6 +81,10 @@
       })).catch(function () {}).then(function () {
         try {
           var scene = window.GRNDScene.start(sceneCanvas, hero, function () { hero.classList.add('scene-ready'); });
+          if (stories.length) {
+            window.GRNDScene.startHome(document.getElementById('storyHome'));
+            window.GRNDScene.startAudit(document.getElementById('storyAudit'));
+          }
           var pause = document.getElementById('scenePause');
           pause.addEventListener('click', function () {
             var paused = pause.getAttribute('aria-pressed') !== 'true';
@@ -85,39 +95,6 @@
       });
     };
     document.body.appendChild(sceneScript);
-  }
-
-  // --- Results: three days shrink to fifteen minutes as you scroll ---
-  var scale = document.getElementById('scale');
-
-  if (scale && !prefersReducedMotion) {
-    scale.classList.add('is-scrubbed');
-    scale.removeAttribute('data-reveal');
-    var block = document.createElement('div');
-    block.className = 'collapse';
-    block.setAttribute('aria-hidden', 'true');
-    block.innerHTML = '<span class="collapse__label"></span><div class="collapse__fill"><span class="collapse__label"></span></div>';
-    document.getElementById('collapse').appendChild(block);
-    var fill = block.querySelector('.collapse__fill');
-    var labels = block.querySelectorAll('.collapse__label');
-    var FINAL = 0.25 / 24;
-
-    var updateScale = function () {
-      var box = scale.getBoundingClientRect();
-      var p = clamp01((-box.top + 64) / Math.max(1, box.height - window.innerHeight));
-      p = clamp01((p - 0.05) / 0.8);
-      var left = Math.max(FINAL, Math.pow(1 - p, 1.6));
-      var hours = left * 24;
-      var text = hours > 8 ? Math.ceil(hours / 8) + ' days'
-        : hours > 1 ? Math.ceil(hours) + ' hours'
-        : Math.max(15, Math.ceil(hours * 4) * 15) + ' min';
-      fill.style.clipPath = 'inset(0 ' + (1 - left) * 100 + '% 0 0)';
-      block.classList.toggle('is-final', left === FINAL);
-      labels.forEach(function (label) { if (label.textContent !== text) label.textContent = text; });
-    };
-    window.addEventListener('scroll', updateScale, { passive: true });
-    window.addEventListener('resize', updateScale);
-    updateScale();
   }
 
   // --- Service examples stand up off the page and follow the pointer ---
