@@ -226,7 +226,7 @@ mark { padding: 2px 4px; border-radius: 2px; color: var(--text); background: var
 .service__text ul { margin-top: 24px; border-bottom: 1px solid var(--rule); }
 .service__text li { padding: 10px 0; border-top: 1px solid var(--rule); color: var(--text); }
 
-.panel { --copy-1: var(--pink); --copy-2: var(--yellow); padding: 48px 48px 20px; border-radius: 16px; background: var(--fog); }
+.panel { isolation: isolate; --copy-1: var(--pink); --copy-2: var(--yellow); padding: 48px 48px 20px; border-radius: 16px; background: var(--fog); }
 .panel--quote { --copy-1: var(--azure); }
 .panel--audit { --copy-2: var(--azure); }
 .panel figcaption { margin-top: 28px; font-size: 14px; line-height: 20px; }
@@ -318,7 +318,7 @@ mark { padding: 2px 4px; border-radius: 2px; color: var(--text); background: var
 .plan text { font: 500 13px var(--sans); text-anchor: middle; fill: var(--secondary); }
 .plan circle { fill: var(--yellow); }
 .plan .plan__pins text { fill: var(--text); font-size: 14px; }
-.tally { display: block; width: 100%; max-width: 480px; height: auto; fill: var(--ink); }
+.tally { display: block; width: 100%; max-width: 480px; height: auto; fill: var(--paper); }
 .tally .is-flag { fill: var(--red); }
 
 .device-quote ul { margin-top: 8px; }
