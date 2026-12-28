@@ -109,6 +109,7 @@ h3 { font-size: 18px; line-height: 24px; }
 .logo { display: inline-flex; align-items: center; min-height: 44px; font: 600 22px/24px var(--display); color: var(--text); }
 .footer .logo { color: #fff; }
 .logo__dot { color: #db2c17; }
+.footer .logo__dot { color: var(--red); }
 .nav__links { display: flex; gap: 28px; font-size: 15px; }
 .nav__links a, .footer__links a { transition: color 150ms var(--ease); }
 .nav__links a { display: flex; align-items: center; min-height: 44px; }
