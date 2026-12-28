@@ -1,8 +1,4 @@
-/* ============================================
-   GRND Consulting — Interactions
-   ui-ux-pro-max: §1 accessibility, §2 interaction,
-                  §7 animation, §8 forms
-   ============================================ */
+/* GRND Consulting: navigation, anchor scrolling and the contact form */
 
 (function () {
   'use strict';
@@ -15,10 +11,9 @@
   // ============================================================
   var WEB3FORMS_ACCESS_KEY = 'df93e9c5-16ce-4ac6-b250-0b9e73d2c847';
 
-  var WHATSAPP_URL = 'https://wa.me/60126274178';
   var CONTACT_EMAIL = 'notification@staygrnd.xyz';
 
-  // --- Respect prefers-reduced-motion (skill: §2 reduced-motion) ---
+  // --- Respect prefers-reduced-motion ---
   var prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // --- Dynamic footer year ---
@@ -29,78 +24,39 @@
   var nav = document.getElementById('nav');
 
   function onScroll() {
-    nav.classList.toggle('nav--scrolled', window.scrollY > 40);
+    nav.classList.toggle('nav--scrolled', window.scrollY > 8);
   }
 
   window.addEventListener('scroll', onScroll, { passive: true });
   onScroll();
 
-  // --- Mobile menu (skill: §9 modal-escape, aria-expanded) ---
-  var burger      = document.getElementById('burger');
-  var mobileMenu  = document.getElementById('mobileMenu');
-  var mobileClose = document.getElementById('mobileClose');
+  // --- Mobile menu ---
+  var burger     = document.getElementById('burger');
+  var mobileMenu = document.getElementById('mobileMenu');
 
-  function openMenu() {
-    mobileMenu.classList.add('open');
-    burger.setAttribute('aria-expanded', 'true');
-    burger.setAttribute('aria-label', 'Close menu');
-    document.body.style.overflow = 'hidden';
-    mobileClose.focus();
-  }
-
-  function closeMenu() {
-    mobileMenu.classList.remove('open');
-    burger.setAttribute('aria-expanded', 'false');
-    burger.setAttribute('aria-label', 'Open menu');
-    document.body.style.overflow = '';
-    burger.focus();
+  function setMenu(open) {
+    mobileMenu.classList.toggle('open', open);
+    nav.classList.toggle('nav--open', open);
+    burger.setAttribute('aria-expanded', String(open));
+    burger.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
   }
 
   burger.addEventListener('click', function () {
-    mobileMenu.classList.contains('open') ? closeMenu() : openMenu();
+    setMenu(!mobileMenu.classList.contains('open'));
   });
 
-  mobileClose.addEventListener('click', closeMenu);
-
-  // Close on link click
   mobileMenu.querySelectorAll('a').forEach(function (link) {
-    link.addEventListener('click', closeMenu);
+    link.addEventListener('click', function () { setMenu(false); });
   });
 
-  // Close on Escape key
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && mobileMenu.classList.contains('open')) {
-      closeMenu();
+      setMenu(false);
+      burger.focus();
     }
   });
 
-  // --- Scroll reveal with stagger (skill: §7 stagger-sequence) ---
-  var reveals = document.querySelectorAll('.reveal');
-
-  if (!prefersReducedMotion && 'IntersectionObserver' in window) {
-    var observer = new IntersectionObserver(
-      function (entries) {
-        entries.forEach(function (entry) {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('visible');
-            observer.unobserve(entry.target);
-          }
-        });
-      },
-      { threshold: 0.12, rootMargin: '0px 0px -40px 0px' }
-    );
-
-    reveals.forEach(function (el) {
-      observer.observe(el);
-    });
-  } else {
-    // Reduced motion or no IO support — show everything immediately
-    reveals.forEach(function (el) {
-      el.classList.add('visible');
-    });
-  }
-
-  // --- Smooth scroll for anchor links (skill: §9 smooth scroll) ---
+  // --- Smooth scroll for anchor links ---
   document.querySelectorAll('a[href^="#"]').forEach(function (anchor) {
     anchor.addEventListener('click', function (e) {
       var href = this.getAttribute('href');
@@ -121,206 +77,7 @@
     });
   });
 
-  // --- Hero background visuals: converging data streams (skill: §7 animation) ---
-  // Bezier paths flow in from both edges toward the centre of the hero, with
-  // particles riding along them. Clicking the hero sends out a shockwave that
-  // pushes nearby particles off their path.
-  (function initHeroFlow() {
-    var canvas = document.getElementById('heroFlow');
-    if (!canvas || !canvas.getContext) return;
-
-    var hero = document.getElementById('hero');
-    var ctx  = canvas.getContext('2d');
-
-    var width = 0, height = 0;
-    var paths = [];
-    var ripples = [];
-    var rafId = null;
-    var running = false;
-
-    // Brand-matched stream colours (accent-1 purple → accent-2 blue)
-    var LINE_COLOR = 'rgba(140, 124, 255, 0.34)';
-    var DOT_INNER  = 'rgba(180, 170, 255, 0.95)';
-    var DOT_OUTER  = 'rgba(59, 130, 246, 0.5)';
-
-    function pathCount() {
-      // Fewer streams on small screens — keeps paint cost down on mobile.
-      if (width < 640) return 26;
-      if (width < 1024) return 44;
-      return 64;
-    }
-
-    function buildPaths() {
-      paths = [];
-      var count = pathCount();
-      for (var i = 0; i < count; i++) {
-        paths.push({
-          isLeft: i % 2 === 0,
-          startY: (i / count) * height * 1.4 - height * 0.2,
-          t: Math.random(),
-          speed: 0.0014 + Math.random() * 0.0018
-        });
-      }
-    }
-
-    function resize() {
-      var rect = hero.getBoundingClientRect();
-      var dpr  = Math.min(window.devicePixelRatio || 1, 2);
-
-      width  = Math.max(rect.width, 1);
-      height = Math.max(rect.height, 1);
-
-      canvas.width  = Math.round(width * dpr);
-      canvas.height = Math.round(height * dpr);
-      // setTransform (not scale) — scale would compound on every resize.
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-      buildPaths();
-    }
-
-    function controlPoints(path) {
-      var cx = width / 2;
-      var cy = height / 2;
-      return {
-        p0: { x: path.isLeft ? 0 : width,            y: path.startY },
-        p1: { x: path.isLeft ? cx * 0.5 : width - cx * 0.5, y: path.startY },
-        p2: { x: path.isLeft ? cx * 0.8 : width - cx * 0.8, y: cy },
-        p3: { x: cx, y: cy }
-      };
-    }
-
-    function bezierPoint(t, p0, p1, p2, p3) {
-      var u = 1 - t;
-      return {
-        x: u*u*u * p0.x + 3*u*u*t * p1.x + 3*u*t*t * p2.x + t*t*t * p3.x,
-        y: u*u*u * p0.y + 3*u*u*t * p1.y + 3*u*t*t * p2.y + t*t*t * p3.y
-      };
-    }
-
-    function draw(advance) {
-      ctx.clearRect(0, 0, width, height);
-
-      if (advance) {
-        for (var r = ripples.length - 1; r >= 0; r--) {
-          ripples[r].radius += 14;
-          ripples[r].life   -= 0.015;
-          if (ripples[r].life <= 0) ripples.splice(r, 1);
-        }
-      }
-
-      for (var i = 0; i < paths.length; i++) {
-        var path = paths[i];
-        var cp = controlPoints(path);
-
-        // The stream itself
-        ctx.beginPath();
-        ctx.moveTo(cp.p0.x, cp.p0.y);
-        ctx.bezierCurveTo(cp.p1.x, cp.p1.y, cp.p2.x, cp.p2.y, cp.p3.x, cp.p3.y);
-        ctx.strokeStyle = LINE_COLOR;
-        ctx.lineWidth = 1.1;
-        ctx.setLineDash([2, 6]);
-        ctx.stroke();
-        ctx.setLineDash([]);
-
-        if (advance) {
-          path.t += path.speed;
-          if (path.t > 1) {
-            path.t = 0;
-            // Drift the entry point so the pattern never fully repeats
-            path.startY += (Math.random() - 0.5) * 10;
-          }
-        }
-
-        var pos = bezierPoint(path.t, cp.p0, cp.p1, cp.p2, cp.p3);
-
-        // Shockwave displacement
-        for (var e = 0; e < ripples.length; e++) {
-          var exp = ripples[e];
-          var dx = pos.x - exp.x;
-          var dy = pos.y - exp.y;
-          var dist = Math.hypot(dx, dy) || 1;
-          var offset = Math.abs(dist - exp.radius);
-          if (offset < 120) {
-            var force = (1 - offset / 120) * exp.life * 80;
-            pos.x += (dx / dist) * force;
-            pos.y += (dy / dist) * force;
-          }
-        }
-
-        // Particle: soft halo + bright core
-        var fade = Math.sin(path.t * Math.PI); // fade in/out at both ends
-        ctx.globalAlpha = fade;
-        ctx.fillStyle = DOT_OUTER;
-        ctx.beginPath();
-        ctx.arc(pos.x, pos.y, 3.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.fillStyle = DOT_INNER;
-        ctx.beginPath();
-        ctx.arc(pos.x, pos.y, 1.2, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.globalAlpha = 1;
-      }
-    }
-
-    function frame() {
-      draw(true);
-      rafId = window.requestAnimationFrame(frame);
-    }
-
-    function start() {
-      if (running || prefersReducedMotion) return;
-      running = true;
-      rafId = window.requestAnimationFrame(frame);
-    }
-
-    function stop() {
-      running = false;
-      if (rafId !== null) {
-        window.cancelAnimationFrame(rafId);
-        rafId = null;
-      }
-    }
-
-    // Click shockwave — hero only, coordinates relative to the canvas
-    hero.addEventListener('click', function (e) {
-      if (prefersReducedMotion) return;
-      var rect = canvas.getBoundingClientRect();
-      ripples.push({
-        x: e.clientX - rect.left,
-        y: e.clientY - rect.top,
-        radius: 0,
-        life: 1
-      });
-    });
-
-    var resizeTimer = null;
-    window.addEventListener('resize', function () {
-      window.clearTimeout(resizeTimer);
-      resizeTimer = window.setTimeout(function () {
-        resize();
-        if (!running) draw(false);
-      }, 150);
-    });
-
-    // Don't burn frames while the hero is scrolled away or the tab is hidden
-    if ('IntersectionObserver' in window) {
-      new IntersectionObserver(function (entries) {
-        entries[0].isIntersecting ? start() : stop();
-      }, { threshold: 0 }).observe(hero);
-    } else {
-      start();
-    }
-
-    document.addEventListener('visibilitychange', function () {
-      document.hidden ? stop() : start();
-    });
-
-    resize();
-    // Reduced motion still gets the artwork — just frozen, never animating.
-    if (prefersReducedMotion) draw(false);
-  })();
-
-  // --- Contact form — inline validation (skill: §8 inline-validation) ---
+  // --- Contact form — inline validation ---
   var form = document.getElementById('contactForm');
   if (!form) return;
 
@@ -332,16 +89,18 @@
     message: { el: document.getElementById('message'), error: document.getElementById('message-error') }
   };
 
-  // Validate on blur (not on each keystroke — skill: §8 inline-validation)
+  // Validate on blur (not on each keystroke)
   Object.values(fields).forEach(function (field) {
     field.el.addEventListener('blur', function () {
-      validateField(field);
+      // Leaving an empty field isn't a mistake yet; submit reports those
+      if (field.el.value.trim() !== '') validateField(field);
     });
 
     // Clear error once user starts typing again
     field.el.addEventListener('input', function () {
       if (field.el.classList.contains('invalid')) {
         field.el.classList.remove('invalid');
+        field.el.removeAttribute('aria-invalid');
         field.error.textContent = '';
       }
     });
@@ -354,17 +113,16 @@
 
     if (el.type === 'email') {
       if (!val) {
-        setInvalid(el, err, 'Email is required.');
+        setInvalid(el, err, 'Enter your email address');
         return false;
       }
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) {
-        setInvalid(el, err, 'Please enter a valid email address.');
+        setInvalid(el, err, 'Enter a full email address, like you@company.com');
         return false;
       }
     } else {
       if (!val) {
-        var label = el.closest('.form-group').querySelector('label').textContent.replace('*', '').trim();
-        setInvalid(el, err, label + ' is required.');
+        setInvalid(el, err, el.id === 'name' ? 'Enter your name' : 'Tell us a little about the work');
         return false;
       }
     }
@@ -416,7 +174,7 @@
     formStatus.textContent = '';
 
     if (!validateAll()) {
-      // Focus first invalid field (skill: §8 focus-management)
+      // Focus first invalid field
       var firstInvalid = form.querySelector('.invalid');
       if (firstInvalid) firstInvalid.focus();
       return;
