@@ -1,4 +1,4 @@
-/* GRND Consulting: navigation, anchor scrolling and the contact form */
+/* GRND Consulting: page examples, navigation, anchor scrolling and the contact form */
 
 (function () {
   'use strict';
@@ -29,6 +29,103 @@
 
   window.addEventListener('scroll', onScroll, { passive: true });
   onScroll();
+
+  // --- Hero example: the invoice details move into the ledger, once ---
+  function wait(ms) { return new Promise(function (done) { setTimeout(done, ms); }); }
+
+  function money(cents) {
+    return (cents / 100).toLocaleString('en-MY', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function whenSeen(el, amount, run) {
+    var seen = new IntersectionObserver(function (entries) {
+      if (!entries.some(function (entry) { return entry.isIntersecting; })) return;
+      seen.disconnect();
+      run();
+    }, { threshold: amount });
+    seen.observe(el);
+  }
+
+  var canAnimate = !prefersReducedMotion && 'IntersectionObserver' in window && 'animate' in document.body;
+  var demo = document.getElementById('demo');
+
+  function moveDetail(from) {
+    var to = demo.querySelector('[data-to="' + from.dataset.from + '"]');
+    from.classList.add('is-read');
+    if (!to.offsetParent) return Promise.resolve();
+    var a = from.getBoundingClientRect();
+    var b = to.getBoundingClientRect();
+    var chip = document.createElement('span');
+    chip.className = 'flying';
+    chip.setAttribute('aria-hidden', 'true');
+    chip.textContent = to.textContent;
+    chip.style.fontFamily = getComputedStyle(to).fontFamily;
+    document.body.appendChild(chip);
+    function at(box) {
+      return 'translate(' + (box.left + window.scrollX - 4) + 'px,' + (box.top + window.scrollY - 2) + 'px)';
+    }
+    return chip.animate(
+      [{ transform: at(a) }, { transform: at(b) }],
+      { duration: 800, easing: 'cubic-bezier(0.65, 0, 0.35, 1)', fill: 'both' }
+    ).finished.catch(function () {}).then(function () {
+      to.classList.add('is-in');
+      chip.remove();
+    });
+  }
+
+  function countTotal(el, start, end) {
+    var began = performance.now();
+    (function tick(now) {
+      var t = Math.min(1, Math.max(0, (now - began) / 600));
+      el.textContent = money(Math.round(start + (end - start) * (1 - Math.pow(1 - t, 3))));
+      if (t < 1) requestAnimationFrame(tick);
+    })(began);
+  }
+
+  if (demo && canAnimate) {
+    var total = document.getElementById('demoTotal');
+    demo.classList.add('is-waiting');
+    total.textContent = money(50915);
+    whenSeen(demo, 0.5, function () {
+      wait(600).then(function () {
+        return Promise.all([].map.call(demo.querySelectorAll('[data-from]'), function (from, i) {
+          return wait(i * 220).then(function () { return moveDetail(from); });
+        }));
+      }).then(function () {
+        demo.classList.remove('is-waiting');
+        demo.classList.add('is-done');
+        countTotal(total, 50915, 172415);
+      });
+    });
+  }
+
+  // --- Bars grow when they scroll into view ---
+  if (canAnimate) {
+    document.querySelectorAll('[data-reveal]').forEach(function (el) {
+      el.classList.add('will-reveal');
+      whenSeen(el, 0.3, function () { el.classList.remove('will-reveal'); });
+    });
+  }
+
+  // --- Example quotation tool ---
+  var quote = document.getElementById('quote');
+
+  if (quote) {
+    quote.addEventListener('click', function (e) {
+      var button = e.target.closest('[data-step]');
+      if (!button) return;
+      var qty = button.parentNode.querySelector('.stepper__qty');
+      qty.textContent = Math.min(99, Math.max(0, Number(qty.textContent) + Number(button.dataset.step)));
+      var sum = 0;
+      quote.querySelectorAll('li').forEach(function (line) {
+        var count = Number(line.querySelector('.stepper__qty').textContent);
+        var amount = count * Number(line.dataset.price);
+        line.querySelector('.quote__amount').textContent = money(amount);
+        sum += amount;
+      });
+      document.getElementById('quoteTotal').textContent = money(sum);
+    });
+  }
 
   // --- Mobile menu ---
   var burger     = document.getElementById('burger');

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>GRND Consulting: Operations &amp; Workflow Automation</title>
   <meta name="description" content="GRND Consulting helps small and mid-size businesses in Malaysia automate operations with custom tools and connected systems.">
-  <meta name="theme-color" content="#f3f7f1">
+  <meta name="theme-color" content="#0f3324">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="GRND Consulting">
   <meta property="og:title" content="GRND Consulting: Operations &amp; Workflow Automation">
@@ -20,7 +20,7 @@
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Besley:wght@500&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -72,21 +72,21 @@
       </div>
 
       <figure class="demo">
-        <div class="demo__desk">
+        <div class="demo__desk" id="demo">
           <div class="invoice">
             <div class="invoice__head">
-              <p class="invoice__from"><mark>Harbour Print Supply</mark></p>
+              <p class="invoice__from"><mark data-from="supplier">Harbour Print Supply</mark></p>
               <p class="invoice__title">Invoice</p>
             </div>
             <dl class="invoice__meta">
-              <div><dt>Number</dt><dd><mark>INV-2041</mark></dd></div>
-              <div><dt>Date</dt><dd><mark>6 March</mark></dd></div>
+              <div><dt>Number</dt><dd><mark data-from="ref">INV-2041</mark></dd></div>
+              <div><dt>Date</dt><dd><mark data-from="date">6 March</mark></dd></div>
             </dl>
             <dl class="invoice__lines">
               <div><dt>Letterhead, 2,000 sheets</dt><dd>640.00</dd></div>
               <div><dt>Business cards, 6 sets</dt><dd>540.00</dd></div>
               <div><dt>Delivery</dt><dd>35.00</dd></div>
-              <div class="invoice__total"><dt>Total due (RM)</dt><dd><mark>1,215.00</mark></dd></div>
+              <div class="invoice__total"><dt>Total due (RM)</dt><dd><mark data-from="amount">1,215.00</mark></dd></div>
             </dl>
           </div>
           <div class="sheet">
@@ -111,15 +111,15 @@
                   <td class="col-tick"><svg class="tick" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4"/></svg><span class="sr-only">Entered</span></td>
                 </tr>
                 <tr class="is-new">
-                  <td class="col-date">6 Mar</td>
-                  <td>Harbour Print Supply</td>
-                  <td class="col-ref">INV-2041</td>
-                  <td class="num">1,215.00</td>
+                  <td class="col-date"><span data-to="date">6 Mar</span></td>
+                  <td><span data-to="supplier">Harbour Print Supply</span></td>
+                  <td class="col-ref"><span data-to="ref">INV-2041</span></td>
+                  <td class="num"><span data-to="amount">1,215.00</span></td>
                   <td class="col-tick"><svg class="tick" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5 6.5 12 13 4"/></svg><span class="sr-only">Entered</span></td>
                 </tr>
               </tbody>
               <tfoot>
-                <tr><td class="col-date"></td><th scope="row">Total</th><td class="col-ref"></td><td class="num"><span class="double-rule">1,724.15</span></td><td class="col-tick"></td></tr>
+                <tr><td class="col-date"></td><th scope="row">Total</th><td class="col-ref"></td><td class="num"><span class="double-rule" id="demoTotal">1,724.15</span></td><td class="col-tick"></td></tr>
               </tfoot>
             </table>
           </div>
@@ -131,10 +131,56 @@
 
   <main id="main">
 
+  <!-- RESULTS -->
+  <section class="section" id="results" aria-labelledby="results-heading">
+    <div class="container">
+      <h2 id="results-heading">What two clients got back</h2>
+      <p class="lead">Client names stay private, but here's what the work delivered.</p>
+
+      <article class="scale" data-reveal>
+        <h3>Audit firm, weekly report</h3>
+        <div class="scale__chart">
+          <p class="scale__row scale__row--before"><span class="sr-only">Before: </span><span class="scale__figure">3 days</span></p>
+          <p class="scale__row scale__row--after"><span class="scale__bar" aria-hidden="true"></span><span class="sr-only">Now: </span><span class="scale__figure">15 min</span></p>
+        </div>
+        <p class="scale__note">Bars drawn to scale, counting 8-hour working days</p>
+        <div class="scale__text">
+          <p>The steps staff repeated every week to compile a report, rebuilt from end to end. It now runs in about fifteen minutes.</p>
+          <a class="text-link" href="blog/case-study-audit-report.html">Read the audit report case study</a>
+        </div>
+      </article>
+
+      <article class="turnaround">
+        <div>
+          <h3>Smart home solutions provider, inquiry to invoice</h3>
+          <p class="turnaround__figures"><span class="sr-only">From </span>Days to <span class="turnaround__after">minutes</span></p>
+        </div>
+        <div>
+          <p>An admin portal for product information and a quotation tool, so an inquiry that used to take days to become an invoice now takes minutes.</p>
+          <a class="text-link" href="blog/case-study-smart-home.html">Read the smart home case study</a>
+        </div>
+      </article>
+    </div>
+  </section>
+
   <!-- PROBLEMS -->
-  <section class="section section--ruled" id="problems" aria-labelledby="problems-heading">
-    <div class="container split">
+  <section class="section section--tint" id="problems" aria-labelledby="problems-heading">
+    <div class="container">
       <h2 id="problems-heading">Where small teams lose their hours</h2>
+      <figure class="retype">
+        <div class="retype__flow">
+          <div class="message">
+            <p class="message__from">Farah, 9:14 am</p>
+            <p>Hi, can we get <mark>40 boxes</mark> of A4 paper by Tuesday please? Same address as last time</p>
+          </div>
+          <ol class="copies">
+            <li><p class="copies__doc">Order spreadsheet</p><p class="copies__entry">A4 paper, <mark>40 boxes</mark></p><p class="copies__note">Typed once</p></li>
+            <li><p class="copies__doc">Invoice</p><p class="copies__entry">A4 paper, <mark>40 boxes</mark></p><p class="copies__note">Typed again</p></li>
+            <li class="is-wrong"><p class="copies__doc">Delivery note</p><p class="copies__entry">A4 paper, <mark>4 boxes</mark></p><p class="copies__note">Typed again, and wrong</p></li>
+          </ol>
+        </div>
+        <figcaption>Example: one order, typed three times by hand</figcaption>
+      </figure>
       <ul class="problems">
         <li>
           <h3>Hours lost to repetitive tasks</h3>
@@ -157,11 +203,12 @@
   </section>
 
   <!-- SERVICES -->
-  <section class="section section--tint" id="services" aria-labelledby="services-heading">
+  <section class="section" id="services" aria-labelledby="services-heading">
     <div class="container">
       <h2 id="services-heading">What I automate, build and plan</h2>
       <div class="services">
         <article class="service">
+          <div class="service__text">
           <h3>End-to-end workflow automation</h3>
           <p>I find the manual processes that take the most time and automate them, from data entry and document processing to customer messages and reports.</p>
           <ul aria-label="End-to-end workflow automation includes">
@@ -170,8 +217,21 @@
             <li>Automated reporting dashboards</li>
             <li>Customer support routing</li>
           </ul>
+          </div>
+          <figure class="panel panel--green">
+            <div class="card">
+              <p class="card__title">Customer messages, sorted on arrival</p>
+              <ul class="route">
+                <li><p class="route__msg">Can I get a quote for 200 menus?</p><p class="route__team"><span class="sr-only">Goes to </span>Sales</p></li>
+                <li><p class="route__msg">My order hasn’t arrived yet</p><p class="route__team"><span class="sr-only">Goes to </span>Support</p></li>
+                <li><p class="route__msg">Please resend last month’s invoice</p><p class="route__team"><span class="sr-only">Goes to </span>Accounts</p></li>
+              </ul>
+            </div>
+            <figcaption>Example: messages routed to the right team</figcaption>
+          </figure>
         </article>
         <article class="service">
+          <div class="service__text">
           <h3>Custom tool building</h3>
           <p>When off-the-shelf software doesn't fit, I build a small tool that slots into the way you already work.</p>
           <ul aria-label="Custom tool building includes">
@@ -180,8 +240,46 @@
             <li>Integrations between systems</li>
             <li>Mobile-friendly web apps</li>
           </ul>
+          </div>
+          <figure class="panel panel--gold">
+            <div class="card quote" id="quote">
+              <p class="card__title">New quotation (RM)</p>
+              <ul>
+                <li data-price="16000">
+                  <div><p class="quote__item">Letterhead</p><p class="quote__unit">500 sheets, 160.00</p></div>
+                  <div class="stepper" role="group" aria-label="Letterhead">
+                    <button type="button" data-step="-1" aria-label="One less: Letterhead">&minus;</button>
+                    <span class="stepper__qty">4</span>
+                    <button type="button" data-step="1" aria-label="One more: Letterhead">+</button>
+                  </div>
+                  <p class="quote__amount">640.00</p>
+                </li>
+                <li data-price="9000">
+                  <div><p class="quote__item">Business cards</p><p class="quote__unit">1 set, 90.00</p></div>
+                  <div class="stepper" role="group" aria-label="Business cards">
+                    <button type="button" data-step="-1" aria-label="One less: Business cards">&minus;</button>
+                    <span class="stepper__qty">6</span>
+                    <button type="button" data-step="1" aria-label="One more: Business cards">+</button>
+                  </div>
+                  <p class="quote__amount">540.00</p>
+                </li>
+                <li data-price="3500">
+                  <div><p class="quote__item">Delivery</p><p class="quote__unit">1 trip, 35.00</p></div>
+                  <div class="stepper" role="group" aria-label="Delivery">
+                    <button type="button" data-step="-1" aria-label="One less: Delivery">&minus;</button>
+                    <span class="stepper__qty">1</span>
+                    <button type="button" data-step="1" aria-label="One more: Delivery">+</button>
+                  </div>
+                  <p class="quote__amount">35.00</p>
+                </li>
+              </ul>
+              <p class="quote__total"><span>Total</span><output class="double-rule" id="quoteTotal">1,215.00</output></p>
+            </div>
+            <figcaption>Example quotation tool. Try the plus and minus buttons</figcaption>
+          </figure>
         </article>
         <article class="service">
+          <div class="service__text">
           <h3>Process audit and strategy</h3>
           <p>Before building anything, I map your operations from end to end. You get a roadmap that says what to automate first, and why.</p>
           <ul aria-label="Process audit and strategy includes">
@@ -190,37 +288,28 @@
             <li>Technology stack advice</li>
             <li>Implementation roadmap</li>
           </ul>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <!-- RESULTS -->
-  <section class="section" id="results" aria-labelledby="results-heading">
-    <div class="container">
-      <h2 id="results-heading">What two clients got back</h2>
-      <p class="lead">Client names stay private, but here's what the work delivered.</p>
-      <div class="results">
-        <article class="result">
-          <h3>Smart home solutions provider</h3>
-          <p class="result__label">Customer inquiry to invoice</p>
-          <p class="result__figures"><span class="sr-only">From </span><span class="result__before">Days</span><span class="result__to">to</span><span class="result__after">Minutes</span></p>
-          <p>An admin portal for product information and a quotation tool, so an inquiry that used to take days to become an invoice now takes minutes.</p>
-          <a class="text-link" href="blog/case-study-smart-home.html">Read the smart home case study</a>
-        </article>
-        <article class="result">
-          <h3>Audit firm</h3>
-          <p class="result__label">Weekly report</p>
-          <p class="result__figures"><span class="sr-only">From </span><span class="result__before">3 days</span><span class="result__to">to</span><span class="result__after">15 min</span></p>
-          <p>The steps staff repeated every week to compile a report, rebuilt from end to end. It now runs in about fifteen minutes.</p>
-          <a class="text-link" href="blog/case-study-audit-report.html">Read the audit report case study</a>
+          </div>
+          <figure class="panel panel--sage" data-reveal>
+            <div class="card">
+              <p class="card__title">Monthly sales report, 10 hours</p>
+              <ul class="audit">
+                <li><p>Export from three systems</p><p class="audit__time">1 h</p><span class="audit__bar" style="--v:1" aria-hidden="true"></span></li>
+                <li class="is-slow"><p>Copy into one spreadsheet</p><p class="audit__time">4 h</p><span class="audit__bar" style="--v:4" aria-hidden="true"></span></li>
+                <li class="is-slow"><p>Check figures by hand</p><p class="audit__time">3 h</p><span class="audit__bar" style="--v:3" aria-hidden="true"></span></li>
+                <li><p>Write summary</p><p class="audit__time">1 h</p><span class="audit__bar" style="--v:1" aria-hidden="true"></span></li>
+                <li><p>Review</p><p class="audit__time">1 h</p><span class="audit__bar" style="--v:1" aria-hidden="true"></span></li>
+              </ul>
+              <p class="audit__key">Automate these first</p>
+            </div>
+            <figcaption>Example: an audit showing where the time goes</figcaption>
+          </figure>
         </article>
       </div>
     </div>
   </section>
 
   <!-- HOW IT WORKS -->
-  <section class="section section--ruled" id="how" aria-labelledby="how-heading">
+  <section class="section" id="how" aria-labelledby="how-heading">
     <div class="container">
       <h2 id="how-heading">How a project runs</h2>
       <ol class="steps">
@@ -244,7 +333,7 @@
   </section>
 
   <!-- WHY GRND -->
-  <section class="section section--ruled" id="why" aria-labelledby="why-heading">
+  <section class="section section--dark" id="why" aria-labelledby="why-heading">
     <div class="container">
       <h2 id="why-heading">A builder, not just a consultant</h2>
       <div class="why">
