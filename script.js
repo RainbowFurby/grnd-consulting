@@ -76,7 +76,7 @@
     sceneScript.src = 'scene.js';
     sceneScript.onerror = dropScene;
     sceneScript.onload = function () {
-      Promise.all(['500 40px Besley', '400 30px "IBM Plex Sans"', '500 30px "IBM Plex Sans"', '400 30px "IBM Plex Mono"'].map(function (font) {
+      Promise.all(['600 40px "Schibsted Grotesk"', '400 30px "IBM Plex Sans"', '500 30px "IBM Plex Sans"', '400 30px "IBM Plex Mono"'].map(function (font) {
         return document.fonts.load(font);
       })).catch(function () {}).then(function () {
         try {

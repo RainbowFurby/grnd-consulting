@@ -7,7 +7,7 @@ import {
   Quaternion, RGBADepthPacking, RepeatWrapping, Scene, SRGBColorSpace, Vector3, WebGLRenderer
 } from 'three';
 
-const DEEP = '#0f3324', GOLD = '#f2b13c', PAPER = '#fffdf6', INK = '#18211b', GREY = '#6c786f';
+const DEEP = '#1746ff', GOLD = '#c8ff3d', PAPER = '#ffffff', INK = '#0d1020', GREY = '#61687d';
 const W = 1.5, H = 2.06, GAP_X = 1.8, GAP_Z = 2.4;
 const { clamp, lerp, smoothstep } = MathUtils;
 
@@ -30,8 +30,8 @@ function drawDocuments() {
     }
   };
   const num = (x, y, s, o = {}) => text(x, y, s, o.size || 30, { f: '"IBM Plex Mono"', a: 'right', ...o });
-  const rule = (y, t = 2, col = '#d5dad3') => { c.fillStyle = col; c.fillRect(48, y, CELL_W - 96, t); };
-  const title = (s) => text(48, 104, s, 52, { f: 'Besley', w: 500 });
+  const rule = (y, t = 2, col = '#d5daea') => { c.fillStyle = col; c.fillRect(48, y, CELL_W - 96, t); };
+  const title = (s) => text(48, 104, s, 52, { f: '"Schibsted Grotesk"', w: 600 });
   const at = (i, draw) => {
     const x = (i % COLS) * CELL_W, y = Math.floor(i / COLS) * CELL_H;
     c.save(); m.save(); c.translate(x, y); m.translate(x, y); draw(); c.restore(); m.restore();
@@ -50,35 +50,35 @@ function drawDocuments() {
     title('Order form');
     ['Name', 'Item', 'Quantity', 'Needed by'].forEach((l, i) => {
       const y = 190 + i * 150;
-      text(48, y, l, 24, { c: GREY }); c.strokeStyle = '#b9c4bb'; c.lineWidth = 2; c.strokeRect(48, y + 18, 544, 76);
+      text(48, y, l, 24, { c: GREY }); c.strokeStyle = '#b4bcd4'; c.lineWidth = 2; c.strokeRect(48, y + 18, 544, 76);
       text(68, y + 68, ['Farah', 'A4 paper', '40 boxes', 'Tuesday'][i], 32, { mark: i === 2 });
     });
   });
   at(2, () => {
-    c.fillStyle = '#e4f0e2'; c.fillRect(0, 0, CELL_W, CELL_H); text(48, 90, 'Messages', 40, { w: 500 });
+    c.fillStyle = '#dfe7ff'; c.fillRect(0, 0, CELL_W, CELL_H); text(48, 90, 'Messages', 40, { w: 500 });
     const bubble = (x, y, w, h, col, lines, mark) => {
       c.fillStyle = col; c.beginPath(); c.roundRect(x, y, w, h, 24); c.fill();
       lines.forEach((l, i) => text(x + 28, y + 56 + i * 42, l, 30, { mark: mark === i }));
     };
     bubble(48, 150, 440, 158, '#fff', ['Can I get a quote for', '200 menus?'], 1);
-    bubble(152, 344, 440, 116, '#bfe3b4', ['Sure, checking now']);
+    bubble(152, 344, 440, 116, '#c8ff3d', ['Sure, checking now']);
     bubble(48, 496, 440, 158, '#fff', ['Any update? Need it', 'by Friday'], 1);
-    bubble(152, 690, 440, 116, '#bfe3b4', ['Sorry, still checking']);
+    bubble(152, 690, 440, 116, '#c8ff3d', ['Sorry, still checking']);
   });
   at(3, () => {
     title('Stock list');
     for (let r = 0; r < 12; r++) {
       const y = 160 + r * 54; rule(y);
-      if (r === 0) c.fillStyle = '#dfe9df', c.fillRect(48, y, 544, 54);
+      if (r === 0) c.fillStyle = '#dfe7ff', c.fillRect(48, y, 544, 54);
       text(60, y + 38, r ? ['A4 paper', 'Envelopes', 'Toner', 'Folders', 'Labels', 'Pens'][r % 6] : 'Item', 26);
       num(580, y + 38, r ? String((r * 37) % 90 + 4) : 'Qty', { size: 26, mark: r === 4 || r === 9 });
     }
-    c.fillStyle = '#d5dad3'; c.fillRect(420, 160, 2, 648);
+    c.fillStyle = '#d5daea'; c.fillRect(420, 160, 2, 648);
   });
   at(4, () => {
     title('Weekly report');
     [220, 340, 180, 420, 300].forEach((h, i) => {
-      c.fillStyle = i === 3 ? '#1d5a3b' : '#a9c4b0'; c.fillRect(60 + i * 108, 640 - h, 76, h);
+      c.fillStyle = i === 3 ? '#1746ff' : '#b4c4ff'; c.fillRect(60 + i * 108, 640 - h, 76, h);
       text(98 + i * 108, 684, ['M', 'T', 'W', 'T', 'F'][i], 26, { a: 'center', c: GREY });
     });
     rule(640, 3, INK); text(48, 770, 'Best day', 30); num(592, 770, 'Thursday', { mark: 1 });
@@ -125,8 +125,8 @@ export function start(canvas, hero, onReady) {
   scene.fog = new Fog(DEEP, 13, 34);
   const camera = new PerspectiveCamera(36, 1, 0.1, 80);
 
-  scene.add(new AmbientLight('#dbeae0', 1.25));
-  const key = new DirectionalLight('#fff4de', 2.6);
+  scene.add(new AmbientLight('#e4eaff', 1.25));
+  const key = new DirectionalLight('#ffffff', 2.6);
   key.position.set(-6, 11, 9); key.castShadow = true;
   key.shadow.mapSize.set(2048, 2048); key.shadow.radius = 5; key.shadow.bias = -0.0006; key.shadow.normalBias = 0.03;
   Object.assign(key.shadow.camera, { left: -15, right: 15, top: 14, bottom: -14, near: 1, far: 45 });
@@ -135,7 +135,7 @@ export function start(canvas, hero, onReady) {
   /* ledger floor: ruled to the size of a filed sheet */
   const tile = Object.assign(document.createElement('canvas'), { width: 256, height: 256 });
   const t = tile.getContext('2d');
-  t.fillStyle = '#17452f'; t.fillRect(0, 0, 256, 256); t.fillStyle = '#2b6146'; t.fillRect(0, 0, 256, 3); t.fillRect(0, 0, 3, 256);
+  t.fillStyle = '#1340ee'; t.fillRect(0, 0, 256, 256); t.fillStyle = '#3f67ff'; t.fillRect(0, 0, 256, 3); t.fillRect(0, 0, 3, 256);
   const ruled = new CanvasTexture(tile);
   ruled.colorSpace = SRGBColorSpace; ruled.wrapS = ruled.wrapT = RepeatWrapping; ruled.repeat.set(40, 40); ruled.anisotropy = 8;
   const floor = new Mesh(new PlaneGeometry(40 * GAP_X, 40 * GAP_Z), new MeshStandardMaterial({ map: ruled, roughness: 0.95 }));
@@ -144,14 +144,14 @@ export function start(canvas, hero, onReady) {
 
   /* the reader: a bright frame every sheet passes through */
   const gate = new Group();
-  const glow = new MeshBasicMaterial({ color: '#ffc85e', transparent: true, fog: false });
+  const glow = new MeshBasicMaterial({ color: '#dcff70', transparent: true, fog: false });
   const GW = 3.1, GH = 3.4, T = 0.07;
   [[GW, T, 0, GH / 2], [GW, T, 0, -GH / 2], [T, GH, GW / 2, 0], [T, GH, -GW / 2, 0]].forEach(([w, h, x, y]) => {
     const bar = new Mesh(new BoxGeometry(w + T, h, T), glow); bar.position.set(x, y, 0); gate.add(bar);
   });
   const film = new MeshBasicMaterial({ color: GOLD, transparent: true, opacity: 0.12, side: DoubleSide, depthWrite: false, fog: false });
   gate.add(new Mesh(new PlaneGeometry(GW, GH), film));
-  const lamp = new PointLight('#ffb53c', 0, 12, 1.6); gate.add(lamp);
+  const lamp = new PointLight('#c8ff3d', 0, 12, 1.6); gate.add(lamp);
   scene.add(gate);
 
   const [pageCanvas, maskCanvas] = drawDocuments();

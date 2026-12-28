@@ -17,9 +17,9 @@ const WALLS = [
 ];
 const ROOMS = [['Living', -2.2, 0.1], ['Master bedroom', 2.8, -0.15], ['Kitchen', -3.3, 1.75], ['Bath', 1.55, 3.05], ['Bedroom 2', 3.75, 3.05]];
 const FURNITURE = [
-  [-3.9, -1.9, 1, 2.3, 0.45, '#8fa898'], [-4.25, -1.9, 0.3, 2.3, 0.8, '#7f9989'], [-2.5, -1.9, 0.9, 1.3, 0.3, '#c9a36a'],
-  [-0.1, -1.9, 0.4, 2.2, 0.45, '#b58f5a'], [2.8, -2.2, 1.9, 2.1, 0.45, '#e8e4d6'], [2.8, -3.2, 2, 0.16, 0.95, '#b58f5a'],
-  [-4.6, 2.7, 0.65, 1.4, 0.7, '#dfe5dc'], [-3, 3.1, 2.2, 0.6, 0.7, '#dfe5dc'], [3.9, 2.7, 1.7, 1.2, 0.42, '#e8e4d6'], [1.1, 3.05, 0.7, 0.6, 0.45, '#f3f5f1']
+  [-3.9, -1.9, 1, 2.3, 0.45, '#7f9bff'], [-4.25, -1.9, 0.3, 2.3, 0.8, '#6a89f7'], [-2.5, -1.9, 0.9, 1.3, 0.3, '#d9b48a'],
+  [-0.1, -1.9, 0.4, 2.2, 0.45, '#c79b6c'], [2.8, -2.2, 1.9, 2.1, 0.45, '#eef1f8'], [2.8, -3.2, 2, 0.16, 0.95, '#c79b6c'],
+  [-4.6, 2.7, 0.65, 1.4, 0.7, '#dfe4ef'], [-3, 3.1, 2.2, 0.6, 0.7, '#dfe4ef'], [3.9, 2.7, 1.7, 1.2, 0.42, '#eef1f8'], [1.1, 3.05, 0.7, 0.6, 0.45, '#ffffff']
 ];
 /* kind, x, y, z, turn, scroll position where it is placed */
 const DEVICES = [
@@ -35,17 +35,17 @@ function canvasOf(w, h) { return Object.assign(document.createElement('canvas'),
 function planTexture() {
   const w = (10 + PAD * 2) * U, h = (7 + PAD * 2) * U, el = canvasOf(w, h), c = el.getContext('2d');
   const X = (x) => (x + 5 + PAD) * U, Z = (z) => (z + 3.5 + PAD) * U;
-  c.fillStyle = '#fffdf6'; c.fillRect(0, 0, w, h);
-  c.strokeStyle = '#e3ebe1'; c.lineWidth = 2;
+  c.fillStyle = '#ffffff'; c.fillRect(0, 0, w, h);
+  c.strokeStyle = '#e6ebf7'; c.lineWidth = 2;
   for (let x = 0; x < w; x += U / 2) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h); c.stroke(); }
   for (let y = 0; y < h; y += U / 2) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); }
-  c.fillStyle = 'rgba(211,230,214,0.4)'; c.fillRect(X(-5), Z(-3.5), 10 * U, 7 * U);
+  c.fillStyle = 'rgba(223,231,255,0.5)'; c.fillRect(X(-5), Z(-3.5), 10 * U, 7 * U);
   WALLS.forEach(([a, b, d, e, low]) => {
-    c.strokeStyle = '#18211b'; c.lineWidth = low ? 8 : 26; c.lineCap = 'square';
+    c.strokeStyle = '#0d1020'; c.lineWidth = low ? 8 : 26; c.lineCap = 'square';
     if (low) [-9, 9].forEach((o) => { c.beginPath(); a === d ? (c.moveTo(X(a) + o, Z(b)), c.lineTo(X(d) + o, Z(e))) : (c.moveTo(X(a), Z(b) + o), c.lineTo(X(d), Z(e) + o)); c.stroke(); });
     else { c.beginPath(); c.moveTo(X(a), Z(b)); c.lineTo(X(d), Z(e)); c.stroke(); }
   });
-  c.strokeStyle = '#7d897f'; c.lineWidth = 4;
+  c.strokeStyle = '#8188a0'; c.lineWidth = 4;
   [[-1.2, 3.5, 1.1, -Math.PI / 2, 0], [1.4, 0.4, 0.9, -Math.PI / 2, 0], [1.1, 1.5, 0.8, 0, Math.PI / 2], [3, 1.5, 0.9, 0, Math.PI / 2]].forEach(([x, z, r, s, e]) => {
     c.beginPath(); c.moveTo(X(x), Z(z)); c.arc(X(x), Z(z), r * U, s, e); c.closePath(); c.stroke();
   });
@@ -55,15 +55,15 @@ function planTexture() {
 
 function labelTexture() {
   const el = canvasOf(2000, 1400), c = el.getContext('2d');
-  c.fillStyle = '#48544b'; c.textAlign = 'center'; c.font = '500 54px "IBM Plex Sans", sans-serif';
+  c.fillStyle = '#434a5e'; c.textAlign = 'center'; c.font = '500 54px "IBM Plex Sans", sans-serif';
   ROOMS.forEach(([name, x, z]) => c.fillText(name, (x + 5) * 200, (z + 3.5) * 200));
   const t = new CanvasTexture(el); t.colorSpace = SRGBColorSpace; t.anisotropy = 8; return t;
 }
 
 function pinTexture(n) {
   const el = canvasOf(128, 128), c = el.getContext('2d');
-  c.fillStyle = '#f2b13c'; c.beginPath(); c.arc(64, 64, 58, 0, 7); c.fill(); c.lineWidth = 6; c.strokeStyle = '#18211b'; c.stroke();
-  c.fillStyle = '#18211b'; c.font = '500 72px "IBM Plex Sans", sans-serif'; c.textAlign = 'center'; c.fillText(n, 64, 90);
+  c.fillStyle = '#c8ff3d'; c.beginPath(); c.arc(64, 64, 58, 0, 7); c.fill(); c.lineWidth = 6; c.strokeStyle = '#0d1020'; c.stroke();
+  c.fillStyle = '#0d1020'; c.font = '500 72px "IBM Plex Sans", sans-serif'; c.textAlign = 'center'; c.fillText(n, 64, 90);
   const t = new CanvasTexture(el); t.colorSpace = SRGBColorSpace; return t;
 }
 
@@ -74,7 +74,7 @@ function glowTexture() {
 }
 
 function build({ scene, camera, section }) {
-  const day = new Color('#e8efe5'), dark = new Color('#0b271b'), background = new Color(day);
+  const day = new Color('#f2f5fb'), dark = new Color('#0d1020'), background = new Color(day);
   scene.background = background;
   const ambient = new AmbientLight('#ffffff', 1.7), sun = new DirectionalLight('#fff1d8', 2.4);
   sun.position.set(-7, 13, 6); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 5; sun.shadow.normalBias = 0.03;
@@ -84,7 +84,7 @@ function build({ scene, camera, section }) {
   const std = (color, o) => new MeshStandardMaterial({ color, roughness: 0.85, ...o });
   const shade = new ShadowMaterial({ opacity: 0.2 });
   const ground = new Mesh(new PlaneGeometry(80, 80), shade); ground.rotation.x = -Math.PI / 2; ground.position.y = -0.14; ground.receiveShadow = true; scene.add(ground);
-  const blank = std('#fffdf6');
+  const blank = std('#ffffff');
   const slab = new Mesh(new BoxGeometry(10 + PAD * 2, 0.12, 7 + PAD * 2), [blank, blank, std('#ffffff', { map: planTexture() }), blank, blank, blank]);
   slab.position.y = -0.06; slab.receiveShadow = slab.castShadow = true; scene.add(slab);
 
@@ -92,7 +92,7 @@ function build({ scene, camera, section }) {
   const names = new Mesh(new PlaneGeometry(10, 7), new MeshBasicMaterial({ map: labelTexture(), transparent: true, depthWrite: false }));
   names.rotation.x = -Math.PI / 2; names.position.y = 0.012; scene.add(names);
 
-  const house = new Group(), wallMat = std('#f7f5ec'), capMat = std('#1d5a3b');
+  const house = new Group(), wallMat = std('#f7f8fc'), capMat = std('#1746ff');
   const unit = new BoxGeometry(1, 1, 1); unit.translate(0, 0.5, 0);
   WALLS.forEach(([a, b, d, e, low]) => {
     const wall = new Mesh(unit, [wallMat, wallMat, capMat, wallMat, wallMat, wallMat]);
@@ -106,20 +106,20 @@ function build({ scene, camera, section }) {
   });
   scene.add(rooms);
 
-  const gold = std('#f2b13c', { roughness: 0.45 }), white = std('#ffffff', { roughness: 0.4 }), glow = glowTexture();
+  const accent = std('#1746ff', { roughness: 0.45 }), white = std('#ffffff', { roughness: 0.4 }), glow = glowTexture();
   const pins = [1, 2, 3, 4].map((n) => new SpriteMaterial({ map: pinTexture(n), depthTest: false, transparent: true }));
-  const bulbs = [], curtains = [], linen = std('#d9a441', { side: DoubleSide });
+  const bulbs = [], curtains = [], linen = std('#ff8a4c', { side: DoubleSide });
 
   const devices = DEVICES.map(([kind, x, y, z, turn, at], index) => {
     const g = new Group(); let pinY = 0.62;
     const add = (geo, mat, px = 0, py = 0, pz = 0) => { const m = new Mesh(geo, mat); m.position.set(px, py, pz); m.castShadow = true; g.add(m); return m; };
     if (kind === 'hub') {
-      add(new CylinderGeometry(0.24, 0.26, 0.14, 40), white); add(new CylinderGeometry(0.13, 0.13, 0.02, 32), gold, 0, 0.08);
+      add(new CylinderGeometry(0.24, 0.26, 0.14, 40), white); add(new CylinderGeometry(0.13, 0.13, 0.02, 32), accent, 0, 0.08);
     } else if (kind === 'switch') {
-      add(new BoxGeometry(0.38, 0.38, 0.05), gold); add(new BoxGeometry(0.32, 0.32, 0.05), white, 0, 0, 0.02); add(new BoxGeometry(0.02, 0.28, 0.06), gold, 0, 0, 0.025);
+      add(new BoxGeometry(0.38, 0.38, 0.05), accent); add(new BoxGeometry(0.32, 0.32, 0.05), white, 0, 0, 0.02); add(new BoxGeometry(0.02, 0.28, 0.06), accent, 0, 0, 0.025);
     } else if (kind === 'light') {
       const glass = new MeshStandardMaterial({ color: '#fff4da', emissive: '#ffb84a', emissiveIntensity: 0, roughness: 0.4 });
-      add(new CylinderGeometry(0.25, 0.25, 0.08, 32), gold); add(new SphereGeometry(0.17, 24, 16), glass, 0, -0.1);
+      add(new CylinderGeometry(0.25, 0.25, 0.08, 32), accent); add(new SphereGeometry(0.17, 24, 16), glass, 0, -0.1);
       const lamp = new PointLight('#ffc068', 0, 7, 1.5); lamp.position.y = -0.3; g.add(lamp);
       const pool = new Mesh(new PlaneGeometry(4.2, 4.2), new MeshBasicMaterial({ map: glow, transparent: true, opacity: 0, depthWrite: false, blending: AdditiveBlending }));
       pool.rotation.x = -Math.PI / 2; pool.position.y = 0.03 - y; g.add(pool);
@@ -128,7 +128,7 @@ function build({ scene, camera, section }) {
       const cloth = new PlaneGeometry(1, 1.35, 40, 1), v = cloth.attributes.position;
       for (let i = 0; i < v.count; i++) v.setZ(i, Math.sin((v.getX(i) + 0.5) * Math.PI * 10) * 0.05);
       cloth.translate(0.5, 0.68, 0); cloth.computeVertexNormals();
-      add(new BoxGeometry(2.4, 0.07, 0.1), gold, 0, 1.4, 0.1);
+      add(new BoxGeometry(2.4, 0.07, 0.1), accent, 0, 1.4, 0.1);
       const pair = [1, -1].map((s) => { const m = add(cloth, linen, -1.15 * s, 0, 0.1); m.userData.side = s; return m; });
       curtains.push(pair); pinY = 1.85;
     }
