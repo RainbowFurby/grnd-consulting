@@ -71,29 +71,84 @@
       [4, 2, 1].forEach(function (step) { add(name, frames, film.count, step); });
       var loadNext = function () {
         if (film !== active || next >= order.length) return;
-        var item = order[next++], img = new Image();
-        img.decoding = 'async';
-        img.onload = function () {
+        var item = order[next++];
+        var keep = function (picture) {
           if (film !== active) return;
-          var keep = function () {
-            item.list[item.i] = img;
-            if (item.list === drift && item.i % 2 === 0 && ++coarse === half) driftReady = true;
-            queue(); loadNext();
-          };
-          if (img.decode) img.decode().then(keep, keep); else keep();
+          item.list[item.i] = picture;
+          if (item.list === drift && item.i % 2 === 0 && ++coarse === half) driftReady = true;
+          queue(); loadNext();
         };
-        img.onerror = loadNext;
-        img.src = item.url;
+        if (canUnpack) {
+          fetch(item.url).then(function (res) { if (!res.ok) throw res.status; return res.blob(); }).then(keep).catch(loadNext);
+        } else {
+          loadImage(item.url, keep, loadNext);
+        }
       };
       for (var n = 0; n < 6; n++) loadNext();
     };
 
+    var loadImage = function (url, done, failed) {
+      var img = new Image();
+      img.decoding = 'async';
+      img.onload = function () {
+        var ready = function () { done(img); };
+        if (img.decode) img.decode().then(ready, ready); else ready();
+      };
+      img.onerror = failed;
+      img.src = url;
+    };
+
+    // Unpacking a large picture takes longer than drawing it, so the next few frames are unpacked in the
+    // background and only a handful are kept in memory.
+    var canUnpack = window.fetch && window.createImageBitmap && location.protocol.indexOf('http') === 0;
+    var open = [], KEEP = 14;
+    var unpack = function (list, i) {
+      var blob = list[i];
+      if (!blob || blob instanceof Image) return;
+      for (var n = 0; n < open.length; n++) {
+        if (open[n].blob === blob) { open.push(open.splice(n, 1)[0]); return; }
+      }
+      var entry = { blob: blob, list: list, i: i, picture: null };
+      open.push(entry);
+      while (open.length > KEEP) {
+        var old = open.shift();
+        if (old.picture) old.picture.close();
+        old.gone = true;
+      }
+      createImageBitmap(blob).then(function (picture) {
+        if (entry.gone) { picture.close(); return; }
+        entry.picture = picture; queue();
+      }, function () {
+        // this browser can't unpack it in the background: let an ordinary image do it
+        loadImage(URL.createObjectURL(blob), function (img) { if (list[i] === blob) list[i] = img; queue(); }, function () {});
+      });
+    };
+
     var nearest = function (list, i, count) {
       for (var d = 0; d < count; d++) {
-        if (list[i - d]) return list[i - d];
-        if (list[i + d]) return list[i + d];
+        if (list[i - d]) return i - d;
+        if (list[i + d]) return i + d;
       }
-      return null;
+      return -1;
+    };
+
+    // The picture to show for frame i, while getting the ones after it ready. `step` is how far each new picture moves on.
+    var pick = function (list, i, count, step) {
+      var loaded = nearest(list, i, count);
+      if (loaded < 0) return null;
+      if (list[loaded] instanceof Image) return list[loaded];
+      for (var n = 5; n >= 0; n--) {
+        var ahead = i + Math.round(step * n);
+        ahead = list === drift ? (ahead % count + count) % count : Math.max(0, Math.min(count - 1, ahead));
+        unpack(list, nearest(list, ahead, count));
+      }
+      var best = null, gap = shown ? 9 : count;
+      open.forEach(function (entry) {
+        var d = Math.abs(entry.i - i);
+        if (list === drift) d = Math.min(d, count - d);
+        if (entry.picture && entry.list === list && d < gap) { gap = d; best = entry.picture; }
+      });
+      return best;
     };
 
     var drawFrame = function (img, p) {
@@ -141,8 +196,13 @@
 
       if (pause) pause.classList.toggle('is-shown', driftReady && at < 0.03);
 
-      var img = phase ? nearest(drift, Math.floor(phase), film.loop) : nearest(frames, Math.round(clamp01(at / 0.94) * (film.count - 1)), film.count);
-      if (!img && poster.complete && poster.naturalWidth && poster.currentSrc.indexOf(film.name) > 0) img = poster;
+      var last = film.count - 1, frame = function (p) { return Math.round(clamp01(p / 0.94) * last); };
+      var here = frame(at), away = frame(to) - here;
+      if (drifting || phase) unpack(frames, 0); // ready for the hand-over
+      var img = phase
+        ? pick(drift, Math.floor(phase), film.loop, to < 0.002 ? 1 : phase > film.loop / 2 ? 4 : -4)
+        : pick(frames, here, film.count, away ? (away > 0 ? 1 : -1) * Math.max(1, Math.abs(away) / 6) : 0);
+      if (!img && !shown && poster.complete && poster.naturalWidth && poster.currentSrc.indexOf(film.name) > 0) img = poster;
       if (img && (img !== shown || (at !== to && at < 0.36))) { drawFrame(img, at); shown = img; }
       if (at !== to || phase && to >= 0.002 || drifting && !document.hidden) queue();
     };

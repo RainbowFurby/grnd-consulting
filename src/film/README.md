@@ -23,7 +23,7 @@ For the drifting loops, add `loop` at the end and use 96 frames:
     python pack.py out-desk-drift ../../film/desk-drift 72
 
 Sharp screens load the `-large` folders instead: the same four renders at 2240×1260 (desk) and 1080×1620 (phone)
-with 12 samples, packed the same way into `film/desk-large`, `film/desk-drift-large`, `film/phone-large` and
+with 12 samples, packed at quality 60 into `film/desk-large`, `film/desk-drift-large`, `film/phone-large` and
 `film/phone-drift-large`. A stopped render carries on where it left off.
 
 Add frame numbers at the end of a `film.py` command to try a few frames first, for example `0,45,89`.
