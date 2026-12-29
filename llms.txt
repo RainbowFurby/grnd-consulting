@@ -1,0 +1,33 @@
+# GRND Consulting
+
+> Operations and workflow automation consulting for small and mid-size businesses (SMEs) in Malaysia. GRND Consulting cuts repetitive manual work, connects existing tools, and builds custom internal portals and automations with full client code ownership.
+
+## Core Services
+- **End-to-end workflow automation**: Email and document automation, data extraction and entry, automated reporting dashboards, and customer support routing.
+- **Custom tool building**: Internal operations tools, client portals and dashboards, system integrations, and mobile-friendly web apps built around existing workflows.
+- **Process audit and strategy**: Operations workflow mapping, automation opportunity scoring, technology stack advice, and implementation roadmaps.
+
+## How Projects Work
+1. **Audit**: Map existing operations to pinpoint high-value bottlenecks before committing to a build.
+2. **Build**: Design and ship the automation, custom tool, or system integration with upfront scoped pricing.
+3. **Launch and support**: Deploy, train the team, and provide ongoing support in daily use. Full code, data, and documentation belong to the client.
+
+## Verified Client Results (Anonymized)
+- **Smart home solutions provider**: Cut manual floor-plan review, SKU pricing, and quotation drafting from 1-2 days to a single click inside a unified portal with a custom floor-plan device placement engine priced in MYR. [Case study](https://staygrnd.xyz/blog/case-study-smart-home.html)
+- **Accounting and corporate secretarial firm**: Automated weekly multi-country billing report consolidation (6+ layouts) and supplier invoice verification across Australia and New Zealand, achieving 92% automatic verification (119 of 130 invoices matched, 11 flagged) in the first month. [Case study](https://staygrnd.xyz/blog/case-study-weekly-billing.html)
+- **Audit firm reporting**: Reduced a recurring 3-day manual report workflow to 15 minutes by automating the exact steps staff already performed. [Case study](https://staygrnd.xyz/blog/case-study-audit-report.html)
+
+## Key Pages
+- [Home](https://staygrnd.xyz/)
+- [Insights & Case Studies](https://staygrnd.xyz/blog/)
+- [5 AI Automation Myths Malaysian SMEs Should Stop Believing](https://staygrnd.xyz/blog/automation-myths.html)
+- [Consultant or Just Better Software? A Simple Framework](https://staygrnd.xyz/blog/consultant-vs-software.html)
+- [5 Signs Your Business Needs Workflow Automation](https://staygrnd.xyz/blog/signs-you-need-automation.html)
+- [Privacy Notice (PDPA 2010)](https://staygrnd.xyz/privacy.html)
+
+## Contact
+- Website: https://staygrnd.xyz/
+- Book a free 30-minute discovery call: https://calendly.com/notification-staygrnd/30min
+- WhatsApp: https://wa.me/60126274178
+- Email: notification@staygrnd.xyz
+- Region: Malaysia (serving SMEs nationwide)

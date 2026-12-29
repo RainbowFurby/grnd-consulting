@@ -36,48 +36,64 @@
   var canMove = !prefersReducedMotion && !(navigator.connection && navigator.connection.saveData);
 
   // --- Opening film: frames rendered in Blender, drawn to match the scroll position.
-  //     Without it the first frame stays as a still picture. See film/README.md ---
+  //     At the top of the page a second set of frames loops, so the papers keep drifting. Without it the first frame stays as a still picture. See film/README.md ---
   var hero = document.getElementById('hero');
   var filmCanvas = document.getElementById('film');
 
   if (filmCanvas && canMove && filmCanvas.getContext) {
-    var FILMS = { desk: { count: 90, w: 1600, h: 900 }, phone: { count: 72, w: 800, h: 1200 } };
+    var FILMS = { desk: { count: 90, loop: 96, w: 1600, h: 900 }, phone: { count: 72, loop: 96, w: 800, h: 1200 } };
     var ctx = filmCanvas.getContext('2d', { alpha: false });
     var poster = document.getElementById('filmPoster');
     var intro = hero.querySelector('.hero__inner');
     var introText = hero.querySelector('.hero__text');
     var beats = hero.querySelectorAll('.beat');
     var beatTimes = [[0.2, 0.27, 0.54, 0.6], [0.72, 0.8, 2, 3]];
-    var film = null, frames = [], shown = -1, at = -1, ticking = 0, lastTick = 0;
+    var LOOP_FPS = 20;
+    var pause = document.getElementById('filmPause');
+    var film = null, frames = [], drift = [], shown = null, at = -1, ticking = 0, lastTick = 0;
+    var phase = 0, driftReady = false, paused = false;
 
     hero.classList.add('has-film');
 
-    var frameUrl = function (name, i) { return 'film/' + name + '/' + (i < 10 ? '0' : '') + i + '.webp'; };
-
-    // Load every eighth frame first, then fill the gaps, so scrolling early still works.
+    // A few film frames first so early scrolling works, then the drifting papers, then the rest.
     var loadFilm = function (name) {
-      film = FILMS[name]; film.name = name; frames = []; shown = -1;
-      var order = [], queued = {}, active = film, next = 0;
-      [8, 4, 2, 1].forEach(function (step) {
-        for (var i = 0; i < film.count; i += step) if (!queued[i]) { queued[i] = 1; order.push(i); }
-      });
+      film = FILMS[name]; film.name = name; frames = []; drift = []; shown = null; phase = 0; driftReady = false;
+      var order = [], queued = {}, active = film, next = 0, coarse = 0, half = film.loop / 2;
+      var add = function (folder, list, count, step) {
+        for (var i = 0; i < count; i += step) {
+          var url = 'film/' + folder + '/' + (i < 10 ? '0' : '') + i + '.webp';
+          if (!queued[url]) { queued[url] = 1; order.push({ url: url, list: list, i: i }); }
+        }
+      };
+      add(name, frames, film.count, 8);
+      add(name + '-drift', drift, film.loop, 2);
+      add(name + '-drift', drift, film.loop, 1);
+      [4, 2, 1].forEach(function (step) { add(name, frames, film.count, step); });
       var loadNext = function () {
         if (film !== active || next >= order.length) return;
-        var i = order[next++], img = new Image();
+        var item = order[next++], img = new Image();
         img.decoding = 'async';
-        img.onload = function () { if (film === active) { frames[i] = img; shown = -1; queue(); } loadNext(); };
+        img.onload = function () {
+          if (film !== active) return;
+          var keep = function () {
+            item.list[item.i] = img;
+            if (item.list === drift && item.i % 2 === 0 && ++coarse === half) driftReady = true;
+            queue(); loadNext();
+          };
+          if (img.decode) img.decode().then(keep, keep); else keep();
+        };
         img.onerror = loadNext;
-        img.src = frameUrl(name, i);
+        img.src = item.url;
       };
       for (var n = 0; n < 6; n++) loadNext();
     };
 
-    var nearest = function (i) {
-      for (var d = 0; d < film.count; d++) {
-        if (frames[i - d]) return i - d;
-        if (frames[i + d]) return i + d;
+    var nearest = function (list, i, count) {
+      for (var d = 0; d < count; d++) {
+        if (list[i - d]) return list[i - d];
+        if (list[i + d]) return list[i + d];
       }
-      return -1;
+      return null;
     };
 
     var drawFrame = function (img, p) {
@@ -102,8 +118,17 @@
       var box = hero.getBoundingClientRect();
       var to = clamp01((64 - box.top) / Math.max(1, box.height - window.innerHeight + 64));
       var dt = Math.min(0.05, (now - lastTick) / 1000 || 0.016); lastTick = now;
-      at = at < 0 ? to : at + (to - at) * (1 - Math.exp(-dt * 9));
-      if (Math.abs(to - at) < 0.0005) at = to;
+      var drifting = to < 0.002 && at <= 0.002 && driftReady && !paused;
+      if (drifting) {
+        phase = (phase + dt * LOOP_FPS) % film.loop;
+      } else if (phase && to >= 0.002) {
+        // scrolling began mid-drift: hurry the papers back to the film's first frame by the shorter way round
+        var ahead = phase > film.loop / 2, left = ahead ? film.loop - phase : phase;
+        var step = Math.max(dt * LOOP_FPS * 3, left * (1 - Math.exp(-dt * 16)));
+        phase = left <= step ? 0 : (phase + (ahead ? step : -step)) % film.loop;
+      }
+      at = at < 0 ? to : phase ? 0 : at + (to - at) * (1 - Math.exp(-dt * 9));
+      if (!phase && Math.abs(to - at) < 0.0005) at = to;
 
       var gone = between(at, 0.04, 0.13);
       intro.style.opacity = 1 - gone;
@@ -114,10 +139,12 @@
         beat.style.transform = 'translateY(' + (1 - o) * 24 + 'px)';
       });
 
-      var i = nearest(Math.round(clamp01(at / 0.94) * (film.count - 1)));
-      var img = i < 0 ? (poster.complete && poster.naturalWidth && poster.currentSrc.indexOf(film.name) > 0 ? poster : null) : frames[i];
-      if (img && (i !== shown || at < 0.36 || at !== to)) { drawFrame(img, at); shown = i; }
-      if (at !== to) queue();
+      if (pause) pause.classList.toggle('is-shown', driftReady && at < 0.03);
+
+      var img = phase ? nearest(drift, Math.floor(phase), film.loop) : nearest(frames, Math.round(clamp01(at / 0.94) * (film.count - 1)), film.count);
+      if (!img && poster.complete && poster.naturalWidth && poster.currentSrc.indexOf(film.name) > 0) img = poster;
+      if (img && (img !== shown || (at !== to && at < 0.36))) { drawFrame(img, at); shown = img; }
+      if (at !== to || phase && to >= 0.002 || drifting && !document.hidden) queue();
     };
     var queue = function () { if (!ticking) ticking = requestAnimationFrame(drawFilm); };
 
@@ -127,7 +154,7 @@
       filmCanvas.width = Math.round(w * scale); filmCanvas.height = Math.round(h * scale);
       var name = window.innerWidth <= window.innerHeight ? 'phone' : 'desk';
       if (!film || film.name !== name) loadFilm(name);
-      shown = -1; queue();
+      shown = null; queue();
     };
     var lastWidth = 0;
     window.addEventListener('resize', function () {
@@ -136,8 +163,14 @@
       lastWidth = window.innerWidth; fitFilm();
     });
     window.addEventListener('scroll', queue, { passive: true });
+    document.addEventListener('visibilitychange', queue);
+    if (pause) pause.addEventListener('click', function () {
+      paused = !paused;
+      pause.setAttribute('aria-pressed', String(paused));
+      queue();
+    });
     poster.addEventListener('load', queue);
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(queue);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitFilm);
     fitFilm();
   }
 
