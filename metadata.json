@@ -1,0 +1,6 @@
+{
+  "name": "GRND Consulting",
+  "description": "Operations & Workflow Automation for SMEs. Custom tools, connected systems, and streamlined processes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
