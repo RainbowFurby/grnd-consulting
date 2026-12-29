@@ -35,61 +35,166 @@
 
   var canMove = !prefersReducedMotion && !(navigator.connection && navigator.connection.saveData);
 
-  // --- 3D scenes: live drifting hero papers + two client stories ---
-  //     Only with WebGL and motion allowed; otherwise the still poster and drawings stay.
+  // --- Opening film: frames rendered in Blender, drawn to match the scroll position.
+  //     At the top of the page a second set of frames loops, so the papers keep drifting. Without it the first frame stays as a still picture. See film/README.md ---
+  var hero = document.getElementById('hero');
+  var filmCanvas = document.getElementById('film');
+
+  if (filmCanvas && canMove && filmCanvas.getContext) {
+    var FILMS = { desk: { count: 90, loop: 96, w: 1600, h: 900 }, phone: { count: 72, loop: 96, w: 800, h: 1200 } };
+    var ctx = filmCanvas.getContext('2d', { alpha: false });
+    var poster = document.getElementById('filmPoster');
+    var intro = hero.querySelector('.hero__inner');
+    var introText = hero.querySelector('.hero__text');
+    var beats = hero.querySelectorAll('.beat');
+    var beatTimes = [[0.2, 0.27, 0.54, 0.6], [0.72, 0.8, 2, 3]];
+    var LOOP_FPS = 20;
+    var pause = document.getElementById('filmPause');
+    var film = null, frames = [], drift = [], shown = null, at = -1, ticking = 0, lastTick = 0;
+    var phase = 0, driftReady = false, paused = false;
+
+    hero.classList.add('has-film');
+
+    // A few film frames first so early scrolling works, then the drifting papers, then the rest.
+    var loadFilm = function (name) {
+      film = FILMS[name]; film.name = name; frames = []; drift = []; shown = null; phase = 0; driftReady = false;
+      var order = [], queued = {}, active = film, next = 0, coarse = 0, half = film.loop / 2;
+      var add = function (folder, list, count, step) {
+        for (var i = 0; i < count; i += step) {
+          var url = 'film/' + folder + '/' + (i < 10 ? '0' : '') + i + '.webp';
+          if (!queued[url]) { queued[url] = 1; order.push({ url: url, list: list, i: i }); }
+        }
+      };
+      add(name, frames, film.count, 8);
+      add(name + '-drift', drift, film.loop, 2);
+      add(name + '-drift', drift, film.loop, 1);
+      [4, 2, 1].forEach(function (step) { add(name, frames, film.count, step); });
+      var loadNext = function () {
+        if (film !== active || next >= order.length) return;
+        var item = order[next++], img = new Image();
+        img.decoding = 'async';
+        img.onload = function () {
+          if (film !== active) return;
+          var keep = function () {
+            item.list[item.i] = img;
+            if (item.list === drift && item.i % 2 === 0 && ++coarse === half) driftReady = true;
+            queue(); loadNext();
+          };
+          if (img.decode) img.decode().then(keep, keep); else keep();
+        };
+        img.onerror = loadNext;
+        img.src = item.url;
+      };
+      for (var n = 0; n < 6; n++) loadNext();
+    };
+
+    var nearest = function (list, i, count) {
+      for (var d = 0; d < count; d++) {
+        if (list[i - d]) return list[i - d];
+        if (list[i + d]) return list[i + d];
+      }
+      return null;
+    };
+
+    var drawFrame = function (img, p) {
+      var w = filmCanvas.width, h = filmCanvas.height, k = Math.max(w / film.w, h / film.h);
+      var dw = film.w * k, dh = film.h * k, phone = film.name === 'phone';
+      var fx = phone ? 0.5 : 0.8 - 0.3 * between(p, 0.05, 0.35), fy = phone ? 0.6 : 0.9 - 0.3 * between(p, 0.3, 0.9);
+      var x = (w - dw) * fx, y = (h - dh) * fy;
+      if (phone) {
+        // start with the pages just under the buttons, then lift them into view as the words leave
+        var ratio = h / filmCanvas.clientHeight;
+        var words = (introText.offsetTop + introText.offsetHeight + 12) * ratio;
+        y += Math.max(0, words - (y + dh * 0.5)) * (1 - between(p, 0.1, 0.25));
+        if (y > 0) { // continue the empty backdrop above the frame as a mirror image
+          ctx.save(); ctx.scale(1, -1); ctx.drawImage(img, x, -y - 1, dw, dh); ctx.restore();
+        }
+      }
+      ctx.drawImage(img, x, y, dw, dh);
+    };
+
+    var drawFilm = function (now) {
+      ticking = 0;
+      var box = hero.getBoundingClientRect();
+      var to = clamp01((64 - box.top) / Math.max(1, box.height - window.innerHeight + 64));
+      var dt = Math.min(0.05, (now - lastTick) / 1000 || 0.016); lastTick = now;
+      var drifting = to < 0.002 && at <= 0.002 && driftReady && !paused;
+      if (drifting) {
+        phase = (phase + dt * LOOP_FPS) % film.loop;
+      } else if (phase && to >= 0.002) {
+        // scrolling began mid-drift: hurry the papers back to the film's first frame by the shorter way round
+        var ahead = phase > film.loop / 2, left = ahead ? film.loop - phase : phase;
+        var step = Math.max(dt * LOOP_FPS * 3, left * (1 - Math.exp(-dt * 16)));
+        phase = left <= step ? 0 : (phase + (ahead ? step : -step)) % film.loop;
+      }
+      at = at < 0 ? to : phase ? 0 : at + (to - at) * (1 - Math.exp(-dt * 9));
+      if (!phase && Math.abs(to - at) < 0.0005) at = to;
+
+      var gone = between(at, 0.04, 0.13);
+      intro.style.opacity = 1 - gone;
+      intro.style.visibility = gone < 1 ? 'visible' : 'hidden';
+      beats.forEach(function (beat, i) {
+        var t = beatTimes[i], o = between(at, t[0], t[1]) * (1 - between(at, t[2], t[3]));
+        beat.style.opacity = o;
+        beat.style.transform = 'translateY(' + (1 - o) * 24 + 'px)';
+      });
+
+      if (pause) pause.classList.toggle('is-shown', driftReady && at < 0.03);
+
+      var img = phase ? nearest(drift, Math.floor(phase), film.loop) : nearest(frames, Math.round(clamp01(at / 0.94) * (film.count - 1)), film.count);
+      if (!img && poster.complete && poster.naturalWidth && poster.currentSrc.indexOf(film.name) > 0) img = poster;
+      if (img && (img !== shown || (at !== to && at < 0.36))) { drawFrame(img, at); shown = img; }
+      if (at !== to || phase && to >= 0.002 || drifting && !document.hidden) queue();
+    };
+    var queue = function () { if (!ticking) ticking = requestAnimationFrame(drawFilm); };
+
+    var fitFilm = function () {
+      var w = filmCanvas.clientWidth, h = filmCanvas.clientHeight;
+      var scale = Math.min(window.devicePixelRatio || 1, 2, 1920 / w);
+      filmCanvas.width = Math.round(w * scale); filmCanvas.height = Math.round(h * scale);
+      var name = window.innerWidth <= window.innerHeight ? 'phone' : 'desk';
+      if (!film || film.name !== name) loadFilm(name);
+      shown = null; queue();
+    };
+    var lastWidth = 0;
+    window.addEventListener('resize', function () {
+      // phones resize when the browser bars slide away; only a real change needs a redraw
+      if (window.innerWidth === lastWidth && Math.abs(filmCanvas.clientHeight * (filmCanvas.width / filmCanvas.clientWidth) - filmCanvas.height) < 2) return;
+      lastWidth = window.innerWidth; fitFilm();
+    });
+    window.addEventListener('scroll', queue, { passive: true });
+    document.addEventListener('visibilitychange', queue);
+    if (pause) pause.addEventListener('click', function () {
+      paused = !paused;
+      pause.setAttribute('aria-pressed', String(paused));
+      queue();
+    });
+    poster.addEventListener('load', queue);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitFilm);
+    fitFilm();
+  }
+
+  // --- Client stories in 3D: only with WebGL and motion allowed; otherwise the drawings stay ---
   function hasWebGL() {
     try { return !!document.createElement('canvas').getContext('webgl2'); } catch (err) { return false; }
   }
 
-  var hero = document.getElementById('hero');
-  var sceneCanvas = document.getElementById('sceneCanvas');
-  var pauseBtn = document.getElementById('scenePause');
+  // Small screens have no room for words, scene and panel together, so they keep the drawings.
   var stories = [].slice.call(document.querySelectorAll('.story__track'));
 
-  var wantHero = !!(hero && sceneCanvas && canMove && hasWebGL());
-  var wantStories = stories.length && canMove && window.innerHeight >= 600 && window.innerWidth >= 360 && hasWebGL();
-
-  if (wantHero) hero.classList.add('has-scene');
-  if (wantStories) stories.forEach(function (el) { el.classList.add('is-story'); });
-
-  if (wantHero || wantStories) {
-    var dropHero = function () { if (hero) hero.classList.remove('has-scene', 'is-ready'); };
+  if (stories.length && canMove && window.innerHeight >= 600 && window.innerWidth >= 360 && hasWebGL()) {
+    // Reserve the height now, so links and scroll position don't shift later.
+    stories.forEach(function (el) { el.classList.add('is-story'); });
     var dropStories = function () { stories.forEach(function (el) { el.classList.remove('is-story'); }); };
     var sceneScript = document.createElement('script');
     sceneScript.src = 'scene.js';
-    sceneScript.onerror = function () { dropHero(); dropStories(); };
+    sceneScript.onerror = dropStories;
     sceneScript.onload = function () {
-      var fontsReady = (document.fonts && document.fonts.load)
-        ? Promise.all([
-            document.fonts.load('600 42px "Schibsted Grotesk"'),
-            document.fonts.load('500 30px "IBM Plex Sans"'),
-            document.fonts.load('400 30px "IBM Plex Mono"')
-          ]).catch(function () {})
-        : Promise.resolve();
-
-      fontsReady.then(function () {
-        if (wantHero && window.GRNDScene && window.GRNDScene.startHero) {
-          try {
-            var ctrl = window.GRNDScene.startHero(sceneCanvas, hero, function () {
-              hero.classList.add('is-ready');
-            });
-            if (pauseBtn && ctrl && ctrl.setPlaying) {
-              var playing = true;
-              pauseBtn.addEventListener('click', function () {
-                playing = !playing;
-                ctrl.setPlaying(playing);
-                pauseBtn.setAttribute('aria-pressed', String(!playing));
-                pauseBtn.textContent = playing ? 'Pause motion' : 'Play motion';
-              });
-            }
-          } catch (err) { dropHero(); }
-        }
-        if (wantStories && window.GRNDScene) {
-          try {
-            window.GRNDScene.startHome(document.getElementById('storyHome'));
-            window.GRNDScene.startAudit(document.getElementById('storyAudit'));
-          } catch (err) { dropStories(); }
-        }
+      Promise.all([document.fonts.load('500 30px "IBM Plex Sans"')]).catch(function () {}).then(function () {
+        try {
+          window.GRNDScene.startHome(document.getElementById('storyHome'));
+          window.GRNDScene.startAudit(document.getElementById('storyAudit'));
+        } catch (err) { dropStories(); }
       });
     };
     document.body.appendChild(sceneScript);

@@ -40,7 +40,7 @@ export function createStage(section, build) {
       renderer.setPixelRatio(dpr); renderer.setSize(w, h, false);
       camera.aspect = w / h;
       /* centre the subject in the space the words and panel leave free */
-      const box = canvas.getBoundingClientRect(), words = list.getBoundingClientRect(), panel = side.getBoundingClientRect();
+      const box = canvas.getBoundingClientRect(), words = section.querySelector('.story__words').getBoundingClientRect(), panel = side.getBoundingClientRect();
       const left = view.wide ? words.right - box.left + 32 : 8, right = w - (view.wide ? 32 : 8);
       const top = view.wide ? 32 : words.bottom - box.top + 8, bottom = view.wide ? h - 32 : panel.top - box.top - 8;
       view.free = { w: (right - left) / w, h: Math.max(0.2, (bottom - top) / h) };

@@ -1,9 +1,12 @@
 """Renders the homepage film: pages leave a bill book, pass a scanner and settle into colour stacks.
-   python film.py land|port WIDTH HEIGHT SAMPLES OUTDIR TOTAL frame,frame,..."""
+   python film.py land|port WIDTH HEIGHT SAMPLES OUTDIR TOTAL frame,frame,...
+   Add the word "loop" at the end to render the drifting papers shown before scrolling; its first frame is the film's first frame."""
 import bpy, math, random, sys, os
 import numpy as np
 from mathutils import Vector, Euler, Quaternion
 V,W,H,SAMP,OUT,TOTAL=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4]),sys.argv[5],int(sys.argv[6])
+LOOP=sys.argv[-1]=='loop'
+if LOOP: sys.argv.pop()
 FR=[int(x) for x in sys.argv[7].split(',')] if len(sys.argv)>7 else list(range(TOTAL))
 LAND=V=='land'; HERE=os.path.dirname(os.path.abspath(__file__))
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -100,18 +103,24 @@ def cat(P,T,x):
         return (P[m+1]-P[m-1])/(T[m+1]-T[m-1])
     a,b=P[j],P[j+1]; u2,u3=u*u,u*u*u
     return a*(2*u3-3*u2+1)+tan(j)*h*(u3-2*u2+u)+b*(-2*u3+3*u2)+tan(j+1)*h*(u3-u2)
-def pose(p):
+def drift(s,t):
+    """Offsets that start and end at zero, so the loop is seamless and meets the film."""
+    w=lambda k,ph:math.sin(2*math.pi*k*t+ph)-math.sin(ph); q=s.wob
+    return dict(a=.34*w(1,q*.35),z=.17*w(1,q*1.7)+.05*w(2,q),x=.26*w(1,q*2.3)+.09*w(2,q*1.3),y=.24*w(1,q*3.1)+.07*w(2,q*.7),r=.16*w(1,q*1.1),k=.28*w(1,q*2.9)+.12*w(2,q*1.9),lift=.5-.5*math.cos(2*math.pi*(t+0)))
+def pose(p,t=0):
     for s in S:
+        d=drift(s,t)
         x=part(p,s.begin,s.begin+DUR)
-        if s.t is None: st=s.p0; q0=s.q0
+        if s.t is None: st=s.p0; q0=s.q0; dk=.1*d['lift']*(1+math.sin(s.wob)*.5)
         else:
-            a=s.ang+p*1.5; lift=p*(1.0 if LAND else .9)*(.3+s.t)
-            st=B+Vector((math.cos(a)*s.rad+.25*s.t,(.5 if LAND else .1)+math.sin(a)*s.rad*.75+s.t*(.9 if LAND else .3),s.z+lift))
-            q0=Euler((math.sin(p*7+s.wob)*.25-math.sin(s.wob)*.25,math.cos(p*6+s.wob)*.2-math.cos(s.wob)*.2,p*.8)).to_quaternion()@s.q0
+            dk=d['k']*s.k0; a=s.ang+p*1.5+d['a']; lift=p*(1.0 if LAND else .9)*(.3+s.t)
+            st=B+Vector((math.cos(a)*s.rad+.25*s.t,(.5 if LAND else .1)+math.sin(a)*s.rad*.75+s.t*(.9 if LAND else .3),s.z+lift+d['z']*(.35+s.t)))
+            q0=Euler((d['x']*(.3+s.t),d['y']*(.3+s.t),d['r'])).to_quaternion()@Euler((math.sin(p*7+s.wob)*.25-math.sin(s.wob)*.25,math.cos(p*6+s.wob)*.2-math.cos(s.wob)*.2,p*.8)).to_quaternion()@s.q0
         pts=[st,G-n*1.5,G+n*1.3,s.h+Vector((0,-.2,1.5)),s.h]
         s.o.location=cat(pts,[0,.36,.56,.8,1],x) if x>0 else st
         q=q0.slerp(qG,ss(x/.36)) if x<.5 else qG.slerp(s.qh,ss((x-.54)/.38)); s.o.rotation_quaternion=q
         k=s.k0*(1-ss(x/.4)*.88) if x<.5 else s.k0*(.12+.45*math.sin(math.pi*part(x,.5,.97)))*(1-ss((x-.9)/.1))
+        if x==0: k+=dk
         s.bend(k if x<1 else 0,s.rip*(1-ss(x/.4)))
         s.o.color=(ss((x-.44)/.05),0,0,1)
         for f in s.fill: f.hide_render=x<.985
@@ -124,7 +133,7 @@ cam=bpy.data.cameras.new('c'); cam.lens=46; co=bpy.data.objects.new('c',cam); sc
 CAM=[(0,(-.3,-10.6,4.3),(.15,0,1.95)),(.45,(-1.2,-13.0,5.2),(-1.0,0,1.75)),(1,(-1.3,-12.6,7.8),(-1.3,0,1.2))] if LAND else [(0,(0,-11.5,4.9),(0,0,3.75)),(.45,(0,-12.6,5.4),(0,0,2.5)),(1,(0,-10.8,9.9),(0,-.7,.75))]
 os.makedirs(OUT,exist_ok=True); r.image_settings.file_format='PNG'
 for f in FR:
-    p=f/(TOTAL-1); pose(p); j=0 if p<CAM[1][0] else 1; u=ss(part(p,CAM[j][0],CAM[j+1][0]))
+    p=0 if LOOP else f/(TOTAL-1); pose(p,f/TOTAL if LOOP else 0); j=0 if p<CAM[1][0] else 1; u=ss(part(p,CAM[j][0],CAM[j+1][0]))
     u=part(p,0,1); A,M,E=[(Vector(c[1]),Vector(c[2])) for c in CAM]; e1=ss(part(p,0,.55)); e2=ss(part(p,.45,1))
     loc=A[0].lerp(M[0],e1).lerp(E[0],e2); tg=A[1].lerp(M[1],e1).lerp(E[1],e2); look(co,loc,tg); cam.dof.focus_distance=(Vector((tg.x,-.8,tg.z))-loc).length
     path=f'{OUT}/{f:03d}.png'
