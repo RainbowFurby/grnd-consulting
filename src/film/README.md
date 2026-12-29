@@ -13,14 +13,14 @@ To render again (Python 3.13, `pip install bpy pillow`; roughly half an hour for
     python film.py port 800 1200 20 out-phone 72
     python film.py land 1600 900 20 out-desk 90
     python pack.py out-phone ../../film/phone
-    python pack.py out-desk ../../film/desk
+    python pack.py out-desk ../../film/desk 64
 
 For the drifting loops, add `loop` at the end and use 96 frames:
 
     python film.py port 800 1200 20 out-phone-drift 96 loop
     python film.py land 1600 900 20 out-desk-drift 96 loop
-    python pack.py out-phone-drift ../../film/phone-drift 66
-    python pack.py out-desk-drift ../../film/desk-drift 66
+    python pack.py out-phone-drift ../../film/phone-drift 55
+    python pack.py out-desk-drift ../../film/desk-drift 45
 
 Add frame numbers at the end of a `film.py` command to try a few frames first, for example `0,45,89`.
 If the number of frames or their size changes, update `FILMS` in `script.js`.
