@@ -56,12 +56,12 @@
     hero.classList.add('has-film');
 
     // A few film frames first so early scrolling works, then the drifting papers, then the rest.
-    var loadFilm = function (name) {
-      film = FILMS[name]; film.name = name; frames = []; drift = []; shown = null; phase = 0; driftReady = false;
+    var loadFilm = function (name, large) {
+      film = FILMS[name]; film.name = name; film.large = large; frames = []; drift = []; shown = null; phase = 0; driftReady = false;
       var order = [], queued = {}, active = film, next = 0, coarse = 0, half = film.loop / 2;
       var add = function (folder, list, count, step) {
         for (var i = 0; i < count; i += step) {
-          var url = 'film/' + folder + '/' + (i < 10 ? '0' : '') + i + '.webp';
+          var url = 'film/' + folder + (large ? '-large' : '') + '/' + (i < 10 ? '0' : '') + i + '.webp';
           if (!queued[url]) { queued[url] = 1; order.push({ url: url, list: list, i: i }); }
         }
       };
@@ -150,10 +150,13 @@
 
     var fitFilm = function () {
       var w = filmCanvas.clientWidth, h = filmCanvas.clientHeight;
-      var scale = Math.min(window.devicePixelRatio || 1, 2, 1920 / w);
+      var ratio = window.devicePixelRatio || 1;
+      var name = window.innerWidth <= window.innerHeight ? 'phone' : 'desk', size = FILMS[name];
+      // sharp screens get the larger frames: only where the small ones would be visibly stretched
+      var large = Math.max(w / size.w, h / size.h) * ratio > 1.1;
+      var scale = Math.min(ratio, 2, (large ? 2560 : 1920) / w);
       filmCanvas.width = Math.round(w * scale); filmCanvas.height = Math.round(h * scale);
-      var name = window.innerWidth <= window.innerHeight ? 'phone' : 'desk';
-      if (!film || film.name !== name) loadFilm(name);
+      if (!film || film.name !== name || large && !film.large) loadFilm(name, large);
       shown = null; queue();
     };
     var lastWidth = 0;
