@@ -260,10 +260,11 @@
               <p class="device-quote__status" aria-hidden="true">Quote ready</p>
               <p class="story__note">Example home and prices</p>
             </div>
+            <a class="btn btn--case story__case" href="blog/case-study-smart-home.html">Read the smart home case study</a>
           </div>
         </div>
       </div>
-      <div class="container story__foot"><a class="text-link" href="blog/case-study-smart-home.html">Read the smart home case study</a></div>
+      <div class="container story__foot"><a class="btn btn--case" href="blog/case-study-smart-home.html">Read the smart home case study</a></div>
     </article>
 
     <article class="story story--audit" aria-labelledby="audit-heading">
@@ -289,10 +290,11 @@
               </dl>
               <p class="story__note">Merchant invoices, first month of real data</p>
             </div>
+            <a class="btn btn--case story__case" href="blog/case-study-weekly-billing.html">Read the weekly billing case study</a>
           </div>
         </div>
       </div>
-      <div class="container story__foot"><a class="text-link" href="blog/case-study-weekly-billing.html">Read the weekly billing case study</a></div>
+      <div class="container story__foot"><a class="btn btn--case" href="blog/case-study-weekly-billing.html">Read the weekly billing case study</a></div>
     </article>
   </section>
 
@@ -463,7 +465,8 @@
   </section>
 
   <!-- HOW IT WORKS -->
-  <section class="section" id="how" aria-labelledby="how-heading">
+  <div class="handover" id="how">
+  <section class="section handover__out" aria-labelledby="how-heading">
     <div class="container">
       <h2 id="how-heading">How a project runs</h2>
       <ol class="steps">
@@ -486,8 +489,10 @@
     </div>
   </section>
 
-  <!-- WHY GRND -->
-  <section class="section section--dark" id="why" aria-labelledby="why-heading">
+  <!-- WHY GRND: on larger screens this slides over the section above, see "Section hand-over" in script.js -->
+  <span class="handover__anchor" id="why"></span>
+  <div class="handover__slot">
+  <section class="section section--dark handover__in" aria-labelledby="why-heading">
     <div class="container">
       <h2 id="why-heading">A builder, not just a consultant</h2>
       <div class="why">
@@ -510,6 +515,8 @@
       </div>
     </div>
   </section>
+  </div>
+  </div>
 
   <!-- FAQ -->
   <section class="section" id="faq" aria-labelledby="faq-heading">
