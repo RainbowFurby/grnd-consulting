@@ -237,30 +237,31 @@
     fitFilm();
   }
 
-  // --- Section hand-over: the dark section slides over "How a project runs" once 30% of it would be in view ---
-  var handover = document.querySelector('.handover');
-
-  if (handover && canMove && window.CSS && CSS.supports('overflow', 'clip')) {
-    var leaving = handover.querySelector('.handover__out');
-    var arriving = handover.querySelector('.handover__in > .container');
-    var shown30 = function () {
-      var screen = window.innerHeight - 64, top = document.getElementById('why').getBoundingClientRect().top;
-      var seen = window.innerHeight - top >= screen * 0.3;
-      handover.classList.toggle('is-in', seen);
-      if (seen) handover.classList.remove('will-fade');
-    };
-    var stageHandover = function () {
-      var room = window.innerHeight - 64;
-      handover.classList.toggle('is-staged', window.innerWidth >= 900 && arriving.offsetHeight + 96 <= room);
-      // a section taller than the screen is read to its end before it is held in place
-      handover.style.setProperty('--out-top', Math.min(64, window.innerHeight - leaving.offsetHeight) + 'px');
-      shown30();
-    };
-    handover.classList.add('will-fade');
-    stageHandover();
-    window.addEventListener('resize', stageHandover);
-    window.addEventListener('scroll', shown30, { passive: true });
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(stageHandover);
+  // --- Section hand-over: the next section slides over the last one once 30% of it would be in view ---
+  if (canMove && window.CSS && CSS.supports('overflow', 'clip')) {
+    [].forEach.call(document.querySelectorAll('.handover'), function (handover) {
+      var leaving = handover.querySelector('.handover__out');
+      var arriving = handover.querySelector('.handover__in > .container');
+      var anchor = handover.querySelector('.handover__anchor');
+      var tall = handover.classList.contains('handover--tall'); // scrolls on, so it needn't fit one screen
+      var shown30 = function () {
+        var seen = window.innerHeight - anchor.getBoundingClientRect().top >= (window.innerHeight - 64) * 0.3;
+        handover.classList.toggle('is-in', seen);
+        if (seen) handover.classList.remove('will-fade');
+      };
+      var stageHandover = function () {
+        var room = window.innerHeight - 64;
+        handover.classList.toggle('is-staged', window.innerWidth >= 900 && (tall || arriving.offsetHeight + 96 <= room));
+        // a section taller than the screen is read to its end before it is held in place
+        handover.style.setProperty('--out-top', Math.min(64, window.innerHeight - leaving.offsetHeight) + 'px');
+        shown30();
+      };
+      handover.classList.add('will-fade');
+      stageHandover();
+      window.addEventListener('resize', stageHandover);
+      window.addEventListener('scroll', shown30, { passive: true });
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(stageHandover);
+    });
   }
 
   // --- Client stories in 3D: only with WebGL and motion allowed; otherwise the drawings stay ---
@@ -302,6 +303,18 @@
     };
     document.documentElement.classList.add('has-depth');
     window.addEventListener('scroll', updatePanels, { passive: true });
+    // the panels also move while their section slides in, with no scrolling
+    var slideIn = document.querySelector('.handover--tall .handover__in');
+    var sliding = 0;
+    if (slideIn) slideIn.addEventListener('transitionrun', function (e) {
+      if (e.target !== slideIn) return;
+      cancelAnimationFrame(sliding);
+      var until = performance.now() + 1000;
+      (function follow() {
+        updatePanels();
+        if (performance.now() < until) sliding = requestAnimationFrame(follow);
+      })();
+    });
     updatePanels();
     if (window.matchMedia('(hover: hover)').matches) {
       panels.forEach(function (panel) {
