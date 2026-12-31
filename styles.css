@@ -249,7 +249,7 @@ mark { padding: 2px 4px; border-radius: 2px; color: var(--text); background: var
 .card__title { font-weight: 500; color: var(--text); }
 
 /* Depth: each example stands off its panel in layers */
-.has-depth #services { overflow: clip; }
+.has-depth .handover--tall .handover__in { overflow: clip; }
 .has-depth .service { perspective: 1400px; }
 .has-depth .panel {
   --in: 0; --px: 0; --py: 0; --side: -1;
@@ -388,20 +388,20 @@ mark { padding: 2px 4px; border-radius: 2px; color: var(--text); background: var
 .steps p { margin-top: 8px; }
 
 /* Why */
-.handover__in .container { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 80px; }
+.section--dark .container { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 80px; }
 .why { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px; }
 .why h3 { font-size: 20px; line-height: 28px; }
 .why p { margin-top: 8px; }
 
-/* Section hand-over: "How a project runs" shrinks and dims while "A builder" slides over it.
+/* Section hand-over: a section shrinks and dims while the next one slides over it.
+   Used for "What I automate" (handover--tall, scrolls on normally afterwards) and "A builder".
    The page keeps its normal scroll length. The script adds is-staged when both fit, and is-in at 30%. */
-.handover__anchor { display: block; }
+.handover__anchor { display: flow-root; }
 .handover.is-staged { --screen: calc(100svh - 64px); --glide: 900ms cubic-bezier(0.33, 1, 0.68, 1); position: relative; background: #a3aabd; }
 .is-staged .handover__out {
   position: sticky; top: var(--out-top, 64px); display: grid; align-content: center; min-height: var(--screen);
   background: var(--page); transition: transform var(--glide), opacity var(--glide);
 }
-.is-staged .handover__anchor { position: absolute; bottom: var(--screen); }
 .is-staged .handover__slot { position: sticky; top: 64px; height: var(--screen); margin-top: calc(var(--screen) * -1); overflow: clip; pointer-events: none; }
 .handover.is-staged::after { content: ''; display: block; height: var(--screen); }
 .is-staged .handover__in {
@@ -417,6 +417,12 @@ mark { padding: 2px 4px; border-radius: 2px; color: var(--text); background: var
 .why > div:nth-child(2) { --turn: 2; }
 .why > div:nth-child(3) { --turn: 3; }
 .why > div:nth-child(4) { --turn: 4; }
+/* A section taller than the screen: it rises by one screen, then scrolls on as usual */
+.handover--tall.is-staged .handover__slot { display: flow-root; height: auto; }
+.handover--tall.is-staged .handover__in { position: relative; inset: auto; display: block; margin-top: -32px; padding: 144px 0 128px; background: var(--page); transform: translateY(calc(var(--screen) + 32px)); }
+.handover--tall.is-staged.is-in .handover__in { transform: none; }
+.handover--tall.is-staged .service:first-child .service__text { opacity: 0; translate: 0 28px; transition: opacity 200ms var(--ease), translate 200ms var(--ease); }
+.handover--tall.is-staged.is-in .service:first-child .service__text { opacity: 1; translate: none; transition-duration: 600ms; transition-delay: 320ms; }
 /* Phones and short windows: a simple fade */
 .handover__in > .container { transition: opacity 500ms var(--ease); }
 .handover:not(.is-staged).will-fade .handover__in > .container { opacity: 0; }
@@ -520,7 +526,7 @@ mark { padding: 2px 4px; border-radius: 2px; color: var(--text); background: var
 .footer__legal { font-size: 14px; line-height: 20px; }
 
 @media (max-width: 1199px) {
-  .service, .service:nth-child(even), .handover__in .container { gap: 48px; }
+  .service, .service:nth-child(even), .section--dark .container { gap: 48px; }
   .panel { padding: 32px 32px 16px; }
   .retype__flow, .chat { column-gap: 64px; }
   .copies li:nth-child(2)::before { width: 64px; }
@@ -529,7 +535,7 @@ mark { padding: 2px 4px; border-radius: 2px; color: var(--text); background: var
 }
 
 @media (max-width: 1023px) {
-  .contact, .service, .service:nth-child(even), .handover__in .container { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+  .contact, .service, .service:nth-child(even), .section--dark .container { grid-template-columns: minmax(0, 1fr); gap: 40px; }
   .service:nth-child(even) .panel { order: 0; }
   .service__text { max-width: 40rem; }
   .problems { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 56px; }
