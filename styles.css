@@ -146,10 +146,11 @@ h3 { font-size: 18px; line-height: 24px; }
 .hero__sub { max-width: 32rem; margin-top: 24px; font-size: 19px; line-height: 30px; }
 .hero__actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
 .has-film.hero { height: 360vh; }
-.has-film .hero__stage { position: sticky; top: 64px; min-height: 0; height: calc(100vh - 64px); height: calc(100svh - 64px); }
+/* as tall as the screen with the browser bars hidden, so no strip shows below; the words keep to the smaller height */
+.has-film .hero__stage { position: sticky; top: 64px; min-height: 0; height: calc(100vh - 64px); height: calc(100lvh - 64px); }
 .has-film .hero__film { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
 .has-film .hero__poster { opacity: 0; }
-.has-film .hero__inner { height: 100%; }
+.has-film .hero__inner { height: 100%; height: calc(100svh - 64px); }
 .has-film .hero__beats { display: block; position: absolute; inset: 0; pointer-events: none; }
 .beat {
   position: absolute; left: 24px; top: 48px; max-width: 8em; opacity: 0; text-wrap: balance;
@@ -158,7 +159,7 @@ h3 { font-size: 18px; line-height: 24px; }
 .beat + .beat { max-width: 11em; }
 
 .hero__pause.is-shown {
-  display: inline-flex; align-items: center; position: absolute; right: 16px; bottom: 16px; min-height: 44px; padding: 0 16px;
+  display: inline-flex; align-items: center; position: absolute; right: 16px; bottom: 16px; bottom: calc(16px + 100lvh - 100svh); min-height: 44px; padding: 0 16px;
   font: 500 14px/20px var(--sans); color: var(--text); background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; cursor: pointer;
 }
 .hero__pause:hover { border-color: var(--control); }
@@ -348,11 +349,11 @@ mark { padding: 2px 4px; border-radius: 2px; color: var(--text); background: var
 .checks dd { font: 600 48px/52px var(--display); font-variant-numeric: tabular-nums; }
 
 .is-story.story__track { height: 300vh; }
-.is-story .story__stage { position: sticky; top: 64px; height: calc(100vh - 64px); height: calc(100svh - 64px); padding: 0; overflow: hidden; }
+.is-story .story__stage { position: sticky; top: 64px; height: calc(100vh - 64px); height: calc(100lvh - 64px); padding: 0; overflow: hidden; }
 .is-story canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 700ms var(--ease); }
 .is-story.is-ready canvas { opacity: 1; }
 .is-story .story__still { display: none; }
-.is-story .story__grid { position: relative; height: 100%; grid-template-columns: minmax(0, 384px); grid-template-rows: 1fr auto auto; gap: 24px 24px; align-items: start; padding-top: 48px; padding-bottom: 40px; pointer-events: none; }
+.is-story .story__grid { position: relative; height: 100%; height: calc(100svh - 64px); grid-template-columns: minmax(0, 384px); grid-template-rows: 1fr auto auto; gap: 24px 24px; align-items: start; padding-top: 48px; padding-bottom: 40px; pointer-events: none; }
 .is-story .story__words { grid-row: 1; }
 .is-story .story__case { margin-top: -8px; }
 .is-story .story__beats { position: relative; margin-top: 12px; }

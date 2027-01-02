@@ -47,6 +47,9 @@
     var intro = hero.querySelector('.hero__inner');
     var introText = hero.querySelector('.hero__text');
     var beats = hero.querySelectorAll('.beat');
+    // on touch the page already moves smoothly, so the film follows the finger closely
+    var follow = window.matchMedia && window.matchMedia('(pointer: coarse)').matches ? 20 : 9;
+    var stage = hero.querySelector('.hero__stage'), wordsEnd = 0, stageHeight = 1;
     var beatTimes = [[0.2, 0.27, 0.54, 0.6], [0.72, 0.8, 2, 3]];
     var LOOP_FPS = 20;
     var pause = document.getElementById('filmPause');
@@ -159,7 +162,7 @@
       if (phone) {
         // start with the pages just under the buttons, then lift them into view as the words leave
         var ratio = h / filmCanvas.clientHeight;
-        var words = (introText.offsetTop + introText.offsetHeight + 12) * ratio;
+        var words = wordsEnd * ratio;
         y += Math.max(0, words - (y + dh * 0.5)) * (1 - between(p, 0.1, 0.25));
         if (y > 0) { // continue the empty backdrop above the frame as a mirror image
           ctx.save(); ctx.scale(1, -1); ctx.drawImage(img, x, -y - 1, dw, dh); ctx.restore();
@@ -171,7 +174,8 @@
     var drawFilm = function (now) {
       ticking = 0;
       var box = hero.getBoundingClientRect();
-      var to = clamp01((64 - box.top) / Math.max(1, box.height - window.innerHeight + 64));
+      var to = clamp01((64 - box.top) / Math.max(1, box.height - stageHeight));
+      if (at === 1 && to === 1 && shown) return; // scrolled past
       var dt = Math.min(0.05, (now - lastTick) / 1000 || 0.016); lastTick = now;
       var drifting = to < 0.002 && at <= 0.002 && driftReady && !paused;
       if (drifting) {
@@ -182,7 +186,7 @@
         var step = Math.max(dt * LOOP_FPS * 3, left * (1 - Math.exp(-dt * 16)));
         phase = left <= step ? 0 : (phase + (ahead ? step : -step)) % film.loop;
       }
-      at = at < 0 ? to : phase ? 0 : at + (to - at) * (1 - Math.exp(-dt * 9));
+      at = at < 0 ? to : phase ? 0 : at + (to - at) * (1 - Math.exp(-dt * follow));
       if (!phase && Math.abs(to - at) < 0.0005) at = to;
 
       var gone = between(at, 0.04, 0.13);
@@ -209,6 +213,8 @@
     var queue = function () { if (!ticking) ticking = requestAnimationFrame(drawFilm); };
 
     var fitFilm = function () {
+      stageHeight = stage.offsetHeight;
+      wordsEnd = introText.offsetTop + introText.offsetHeight + 12;
       var w = filmCanvas.clientWidth, h = filmCanvas.clientHeight;
       var ratio = window.devicePixelRatio || 1;
       var name = window.innerWidth <= window.innerHeight ? 'phone' : 'desk', size = FILMS[name];
@@ -294,8 +300,9 @@
   if (!prefersReducedMotion) {
     var panels = [].slice.call(document.querySelectorAll('.panel'));
     var updatePanels = function () {
-      panels.forEach(function (panel) {
-        var box = panel.parentNode.getBoundingClientRect();
+      var boxes = panels.map(function (panel) { return panel.parentNode.getBoundingClientRect(); }); // measure all, then change all
+      panels.forEach(function (panel, i) {
+        var box = boxes[i];
         if (box.bottom < -200 || box.top > window.innerHeight + 200) return;
         var gone = clamp01((box.top + box.height / 2 - window.innerHeight * 0.5) / (window.innerHeight * 0.6));
         panel.style.setProperty('--in', gone.toFixed(3));
